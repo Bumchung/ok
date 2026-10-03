@@ -1,0 +1,1401 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style><script>window.GYM360_GH = {"owner": "", "repo": "", "branch": "", "token": ""};window.GYM360_STATIC = {"salt": "PTk/Rha9dWSjzAWtH6doGw==", "verifier": "LdWjoSWDlhXQ+cSkal06aOdUDf1PUXY6z35AxSHH6bFq3dsMi93e"};</script></head><body><title>GYM360 시뮬레이션</title>
+<style>
+  /* 레이아웃: 왼쪽 메모장(고정폭) · 가운데 입력 · 오른쪽 결과(화면에 붙음). 좁아지면 한 줄로 쌓임. */
+  @font-face { font-family: "Pretendard"; src: url("fonts/Pretendard.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root {
+    --bg: #F7F9FC;            /* 바탕 */
+    --surface: #FFFFFF;       /* 카드 */
+    --surface-2: #F2F6FC;     /* 카드 안 띠 */
+    --fg: #101828;            /* 본문 */
+    --muted: #475467;         /* 보조 글 */
+    --line: #EAECF0;          /* 선 */
+    --brand: #1D77FF;         /* 뷰티스트림 파랑 */
+    --brand-ink: #051F47;     /* 짙은 남색(제목) */
+    --brand-soft: #E9F3FF;    /* 옅은 파랑 */
+    --brand-soft-2: #D1E6FF;
+    --good: #12B76A; --good-soft: #ECFDF3;
+    --warn: #F79009; --warn-soft: #FFFAEB;
+    --bad: #F04438;  --bad-soft: #FEF3F2;
+    --series-1: #1D77FF;      /* 차트 1번(대표) */
+    --series-2: #EB6834;      /* 차트 2번(트레이너) */
+    --series-empty: #E4EBF5;  /* 비어 있는 자리 */
+    --owner: #1D77FF; --trainer: #EB6834;
+    --font: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0A1628; --surface: #0F1F3A; --surface-2: #142A4D; --fg: #E6EDF7; --muted: #9FB0C8; --line: #1E3357;
+      --brand: #5CA0FF; --brand-ink: #CFE2FF; --brand-soft: #122A4F; --brand-soft-2: #1A3A69;
+      --good: #32D583; --good-soft: #0F2E22; --warn: #FDB022; --warn-soft: #3A2A0B; --bad: #F97066; --bad-soft: #3B1513;
+      --series-1: #3F8CFF; --series-2: #DE6A2A; --series-empty: #1E3357; --owner: #3F8CFF; --trainer: #DE6A2A;
+      --shadow: none; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0A1628; --surface: #0F1F3A; --surface-2: #142A4D; --fg: #E6EDF7; --muted: #9FB0C8; --line: #1E3357;
+    --brand: #5CA0FF; --brand-ink: #CFE2FF; --brand-soft: #122A4F; --brand-soft-2: #1A3A69;
+    --good: #32D583; --good-soft: #0F2E22; --warn: #FDB022; --warn-soft: #3A2A0B; --bad: #F97066; --bad-soft: #3B1513;
+    --series-1: #3F8CFF; --series-2: #DE6A2A; --series-empty: #1E3357; --owner: #3F8CFF; --trainer: #DE6A2A;
+    --shadow: none; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 14px; line-height: 1.55; }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+  a { color: var(--brand); }
+  h1, h2, h3 { text-wrap: balance; margin: 0; }
+
+  /* ===== 상단 ===== */
+  .top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .top-in { max-width: 1680px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .top h1 { font-size: 17px; color: var(--brand-ink); font-weight: 700; letter-spacing: -0.2px; display: flex; align-items: center; gap: 8px; }
+  .top h1::before { content: ""; width: 4px; height: 20px; background: var(--brand); border-radius: 2px; }
+  .top .sub { color: var(--muted); font-size: 12px; }
+  .top .spacer { flex: 1; }
+  .save-state { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .save-state .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+  .save-state.offline .dot { background: var(--warn); }
+  .save-state.saving .dot { background: var(--brand); }
+
+  /* ===== 3열 ===== */
+  .page { max-width: 1680px; margin: 0 auto; padding-block: 16px 80px; padding-inline: 16px; display: grid; gap: 16px; grid-template-columns: 280px minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .col-memo { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 58px); max-height: calc(100vh - 80px); overflow: auto; }
+  .col-results { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 58px); max-height: calc(100vh - 80px); overflow: auto; padding-right: 2px; }
+  @media (max-width: 1280px) { .page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .col-memo { position: fixed; left: 0; top: 0; bottom: 0; width: min(320px, 90vw); z-index: 40; background: var(--surface); border-right: 1px solid var(--line); padding: 16px; max-height: none; transform: translateX(-100%); transition: transform 0.2s; } .col-memo.open { transform: none; } .memo-fab { display: inline-flex; } }
+  @media (max-width: 900px) { .page { grid-template-columns: minmax(0, 1fr); } .col-results { position: static; max-height: none; } }
+  .memo-fab { display: none; position: fixed; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 30; padding: 10px 14px; border-radius: 999px; background: var(--brand); color: #fff; border: 0; box-shadow: 0 4px 12px rgba(29, 119, 255, 0.3); cursor: pointer; font-weight: 600; }
+
+  /* ===== 카드 공통 ===== */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; }
+  .card + .card { margin-top: 12px; }
+  .card h2 { font-size: 15px; color: var(--brand-ink); font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .card h2 .num { display: inline-flex; width: 22px; height: 22px; border-radius: 6px; background: var(--brand); color: #fff; font-size: 12px; align-items: center; justify-content: center; font-weight: 700; }
+  .card .lead { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; line-height: 1.5; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn { padding: 7px 12px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; cursor: pointer; font-size: 12.5px; }
+  .btn:hover { border-color: var(--brand); }
+  .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); font-weight: 600; }
+  .btn.small { padding: 4px 9px; font-size: 11.5px; }
+  .btn:focus-visible, .cell:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .chip.good { background: var(--good-soft); color: var(--good); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.bad { background: var(--bad-soft); color: var(--bad); }
+  .chip.muted { background: var(--surface-2); color: var(--muted); }
+  .chip.brand { background: var(--brand-soft); color: var(--brand); }
+  .seg { display: inline-flex; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { padding: 6px 12px; border: 0; background: var(--surface); cursor: pointer; font-size: 12.5px; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--brand); color: #fff; font-weight: 600; }
+  .seg.block { display: flex; } .seg.block button { flex: 1; }
+  .opt { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface-2); margin-top: 10px; }
+  .opt-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .opt-head .t { font-weight: 700; font-size: 13px; }
+  .opt-head .d { font-size: 12px; color: var(--muted); }
+  .opt .body { margin-top: 10px; }
+  .opt.off .body { display: none; }
+
+  /* 슬라이더 카드 */
+  .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  @media (max-width: 1500px) and (min-width: 1281px) { .sliders { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { .sliders { grid-template-columns: 1fr; } }
+  .sl { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px 8px; background: var(--surface); min-width: 0; position: relative; }
+  .sl.need { border-color: var(--warn); }
+  .sl .lab { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 12.5px; font-weight: 600; }
+  .sl .lab .vw { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+  .sl .lab input[type=number] { width: 84px; text-align: right; font-variant-numeric: tabular-nums; color: var(--brand); font-weight: 700; border: 0; border-bottom: 1px dashed var(--line); background: transparent; padding: 0 2px; }
+  .sl .lab input[type=number]:focus { border-bottom-color: var(--brand); outline: none; background: var(--brand-soft); }
+  .sl .unit { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .sl input[type=range] { width: 100%; accent-color: var(--brand); margin: 4px 0 0; }
+  .sl .hint { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+  .sl .memo-btn { position: absolute; right: 6px; bottom: 4px; border: 0; background: transparent; font-size: 14px; line-height: 1; cursor: pointer; padding: 2px 4px; border-radius: 4px; opacity: 0.75; }
+  .sl .memo-btn:hover { opacity: 1; }
+  .sl .memo-btn:hover { background: var(--brand-soft); color: var(--brand); }
+  .sl.dim { opacity: 0.45; }
+
+  /* 패키지 표 */
+  table.plain { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .plain th, .plain td { padding: 6px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+  .plain th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+  .plain td.num, .plain th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .plain input[type=number] { width: 64px; text-align: right; border: 1px solid var(--line); border-radius: 6px; padding: 3px 5px; background: var(--surface); }
+  .plain tr.sum td { font-weight: 700; background: var(--surface-2); }
+
+  /* 영업시간 표 */
+  table.hours { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .hours th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-align: left; padding: 4px 6px; }
+  .hours td { padding: 5px 6px; border-top: 1px solid var(--line); vertical-align: middle; }
+  .hours tr.sel td { background: var(--brand-soft); }
+  .hours select { border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px; background: var(--surface); }
+  .hours .cnt { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+  .hours .daybtn { font-weight: 700; cursor: pointer; border: 0; background: transparent; padding: 2px 4px; color: var(--fg); }
+  .hours tr.sel .daybtn { color: var(--brand); }
+  .hours .toggle { width: 34px; height: 20px; border-radius: 10px; border: 0; background: var(--line); position: relative; cursor: pointer; }
+  .hours .toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+  .hours .toggle.on { background: var(--good); } .hours .toggle.on::after { left: 16px; }
+
+  /* 자리 표 */
+  .slotwrap { overflow-x: auto; margin-top: 10px; }
+  table.slots { border-collapse: separate; border-spacing: 2px; font-size: 11px; }
+  .slots th { font-weight: 600; color: var(--muted); font-size: 10.5px; padding: 0 0 2px; text-align: center; }
+  .slots td.rh { white-space: nowrap; font-weight: 600; font-size: 12px; padding-right: 8px; }
+  .slots td.rh .c { color: var(--muted); font-weight: 500; font-size: 11px; }
+  .slots td.cell { width: 36px; height: 26px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); text-align: center; cursor: pointer; user-select: none; }
+  .slots td.cell.on-owner { background: var(--owner); border-color: var(--owner); color: #fff; }
+  .slots td.cell.on-trainer { background: var(--trainer); border-color: var(--trainer); color: #fff; }
+  .slots td.cell.inactive { opacity: 0.35; cursor: default; }
+  .slots td.cell.dL { background: var(--surface-2); color: var(--muted); }
+  .slots td.cell.dM { background: var(--brand-soft-2); color: var(--brand-ink); font-weight: 600; }
+  .slots td.cell.dH { background: var(--brand); color: #fff; font-weight: 700; border-color: var(--brand); }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+
+  /* 위치 카드 */
+  .locs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 1500px) { .locs { grid-template-columns: 1fr; } }
+  .loc { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .loc.active { border: 2px solid var(--brand); }
+  .loc h3 { font-size: 13.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .loc .rent { background: var(--brand-soft); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; margin: 8px 0; }
+  .loc .rent b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .loc .sliders { grid-template-columns: 1fr; }
+  .loss { border-left: 3px solid var(--warn); background: var(--warn-soft); padding: 8px 10px; border-radius: 0 8px 8px 0; font-size: 12.5px; margin-top: 8px; }
+
+  /* ===== 결과 ===== */
+  .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (min-width: 1500px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .kpi { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+  .kpi .l { font-size: 11.5px; color: var(--muted); }
+  .kpi .v { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; margin-top: 2px; }
+  .kpi .s { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .kpi.good .v { color: var(--good); } .kpi.warn .v { color: var(--warn); } .kpi.bad .v { color: var(--bad); } .kpi.brand .v { color: var(--brand); }
+  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hero .big { border-left: 4px solid var(--brand); background: var(--brand-soft); border-radius: 0 10px 10px 0; padding: 10px 12px; }
+  .hero .big .l { font-size: 12px; color: var(--muted); }
+  .hero .big .v { font-size: 26px; font-weight: 800; color: var(--brand-ink); font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+  .hero .big .s { font-size: 11.5px; color: var(--muted); }
+  .take { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; }
+  @media (max-width: 1500px) { .take { grid-template-columns: 1fr; } }
+  .take .main { border-left: 5px solid var(--brand); background: var(--brand-soft); border-radius: 0 12px 12px 0; padding: 14px 16px; }
+  .take .main .l { font-size: 12.5px; color: var(--muted); }
+  .take .main .v { font-size: 34px; font-weight: 800; color: var(--brand-ink); font-variant-numeric: tabular-nums; letter-spacing: -0.8px; line-height: 1.15; }
+  .take .main .s { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .take .side { display: grid; gap: 8px; }
+  .take .side .kpi { padding: 8px 12px; }
+  .take .side .kpi .v { font-size: 17px; }
+  .alerts { display: grid; gap: 6px; }
+  .alert { padding: 8px 10px; border-radius: 8px; font-size: 12.5px; border-left: 3px solid; }
+  .alert.ok { background: var(--good-soft); border-color: var(--good); }
+  .alert.warn { background: var(--warn-soft); border-color: var(--warn); }
+  .alert.bad { background: var(--bad-soft); border-color: var(--bad); }
+  .chart-t { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .chart-t .d { font-weight: 500; color: var(--muted); font-size: 11.5px; }
+  svg.chart { width: 100%; height: 190px; display: block; }
+  .twoc { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 1500px) { .twoc { grid-template-columns: 1fr; } }
+  .heat { overflow-x: auto; }
+  table.heat-t { border-collapse: separate; border-spacing: 2px; font-size: 10.5px; }
+  .heat-t th { color: var(--muted); font-weight: 600; padding: 0 0 2px; }
+  .heat-t td.d { font-weight: 700; padding-right: 6px; white-space: nowrap; }
+  .heat-t td.h { width: 30px; height: 22px; border-radius: 4px; text-align: center; color: var(--fg); background: var(--series-empty); }
+  .heat-t td.h.ov { outline: 2px solid var(--bad); outline-offset: -2px; }
+  .heat-t td.h.none { background: transparent; border: 1px dashed var(--line); }
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .cmp th, .cmp td { border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: left; }
+  .cmp th { color: var(--muted); font-weight: 600; font-size: 11.5px; background: var(--surface-2); }
+  .cmp td.num, .cmp th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .cmp tr.cur td { background: var(--brand-soft); font-weight: 600; }
+  .cmp tr.best td { background: var(--good-soft); }
+  .foot { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 10px; }
+
+  /* ===== 메모장 ===== */
+  .memo h2 { font-size: 14px; }
+  .memo textarea { width: 100%; min-height: 110px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--surface); resize: vertical; line-height: 1.5; }
+  .memo .ctx { font-size: 11.5px; color: var(--muted); margin: 6px 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .memo .ctx .chip { cursor: pointer; }
+  .memo-list { display: grid; gap: 8px; margin-top: 10px; }
+  .memo-item { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
+  .memo-item .m { color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
+  .memo-item .reply { margin-top: 6px; padding: 6px 8px; background: var(--brand-soft); border-radius: 6px; font-size: 12px; }
+  .memo .note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+
+  /* ===== 비밀번호 문 ===== */
+  .gate { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .gate .box { width: min(420px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(5, 31, 71, 0.12); }
+  .gate h1 { font-size: 18px; color: var(--brand-ink); margin-bottom: 6px; }
+  .gate p { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+  .gate input[type=password], .gate input[type=text] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 15px; }
+  .gate .err { color: var(--bad); font-size: 12.5px; min-height: 18px; margin-top: 6px; }
+  .gate label { font-size: 12.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-top: 10px; }
+  .toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--brand-ink); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; z-index: 50; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="gate" id="gate">
+  <div class="box">
+    <h1>GYM360 시뮬레이션</h1>
+    <p id="gateMsg">우리 둘만 아는 비밀번호를 넣으면 열립니다. 입력한 숫자와 메모는 이 비밀번호로 잠가서 저장됩니다.</p>
+    <input type="password" id="gatePw" placeholder="비밀번호" autocomplete="current-password">
+    <div id="gateConfirmWrap" hidden><input type="password" id="gatePw2" placeholder="한 번 더" style="margin-top:8px" autocomplete="new-password"></div>
+    <div class="err" id="gateErr"></div>
+    <label><input type="checkbox" id="gateRemember" checked> 이 기기에서 기억하기</label>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="gateGo" style="flex:1">열기</button></div>
+    <p class="foot" id="gateFoot" style="margin-top:12px"></p>
+  </div>
+</div>
+
+<div class="top">
+  <div class="top-in">
+    <h1>GYM360 시뮬레이션</h1>
+    <span class="sub">36개월 손익과 통장 흐름 · 숫자를 바꾸면 오른쪽이 바로 다시 계산됩니다</span>
+    <span class="spacer"></span>
+    <span class="save-state" id="saveState"><span class="dot"></span><span id="saveText">불러오는 중</span></span>
+  </div>
+</div>
+
+<button class="memo-fab" id="memoFab">📝 메모</button>
+
+<div class="page">
+  <!-- ================= 메모장 ================= -->
+  <aside class="col-memo" id="memoCol">
+    <div class="card memo">
+      <h2>📝 생각나는 것 적기</h2>
+      <p class="lead">못 알아듣겠는 말, 바꾸고 싶은 항목, 새로 넣고 싶은 것. 무엇이든 적어 두면 매시 정각에 읽어서 이 화면을 고칩니다.</p>
+      <div class="ctx">어느 항목? <span class="chip brand" id="memoCtx">전체</span> <button class="btn small" id="memoCtxClear">지우기</button> <span>각 칸 오른쪽 아래 📝를 누르면 그 항목이 자동으로 들어갑니다</span></div>
+      <textarea id="memoText" placeholder="예: '미리 받은 수업료'가 무슨 뜻인지 모르겠어요 / 일요일은 오전만 하고 싶어요 / 1:3 수업도 넣어 주세요"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn primary" id="memoSave" style="flex:1">메모 남기기</button><button class="btn" id="memoCopy" title="이 기기에 쌓인 메모를 글로 복사해서 카톡 등으로 보내기">모아서 복사</button></div>
+      <div class="note" id="memoApplyNote">아직 반영 기록이 없습니다.</div>
+      <div class="memo-list" id="memoList"></div>
+    </div>
+  </aside>
+
+  <!-- ================= 입력 ================= -->
+  <main class="col-inputs">
+    <div class="card">
+      <h2><span class="num">0</span>지금 가게 현황 (있는 그대로)</h2>
+      <p class="lead">여기 숫자가 시뮬레이션의 출발점입니다. 회원은 남은 수업 수로 적고, 최근 3개월 평균을 넣은 뒤 아래 버튼을 누르면 4번의 가정(등록 비율, 재등록 비율, 주당 횟수, 상담 수)을 이 현황에 맞춥니다.</p>
+      <h3 style="font-size:13px;margin:6px 0">회원 현황 (패키지별)</h3>
+      <table class="plain" id="cohortTable"></table>
+      <div class="sliders" id="statusSliders"></div>
+      <div class="row" style="margin-top:10px; align-items:flex-start">
+        <button class="btn primary" id="btnCalib">이 현황으로 가정 맞추기</button>
+        <div id="calibNote" style="font-size:12px;color:var(--muted);flex:1;min-width:200px"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">1</span>어디서 할까</h2>
+      <p class="lead">월세는 <b>전용평수 × 전용평당 임대료</b>로만 움직입니다. 지금 가게(60평)와 옮길 후보를 나란히 놓고, 평수가 줄면 무엇을 잃는지도 같이 봅니다.</p>
+      <div class="row" style="margin-bottom:8px">
+        <span style="font-size:12.5px;color:var(--muted)">지금 계산 중인 위치</span>
+        <div class="seg" data-tg="loc"><button data-v="current">지금 가게</button><button data-v="move">옮길 후보</button></div>
+        <span class="chip muted" id="locEcho"></span>
+      </div>
+      <div class="locs" id="locs"></div>
+      <div class="sliders" style="grid-template-columns:1fr" id="locCommon"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">2</span>언제 열고, 누가 몇 시에 가르칠까</h2>
+      <p class="lead">PT는 결국 <b>1시간짜리 수업 자리를 일주일에 몇 개 만들고, 한 자리에 몇 명을 넣느냐</b>로 매출 상한이 정해집니다. 요일마다 여는 시간을 고르고, 표에서 대표와 트레이너가 수업하는 시간을 클릭하세요. 대표 포함 최대 3명입니다.</p>
+      <table class="hours" id="hoursTable"></table>
+      <div class="row" style="margin-top:10px; justify-content:space-between">
+        <div class="row"><span style="font-size:12.5px"><b id="selDayName">월요일</b> 자리 표</span>
+          <button class="btn small" data-copy="weekdays">이 요일 설정을 평일 전체에 복사</button>
+          <button class="btn small" data-copy="weekend">주말에 복사</button>
+          <button class="btn small" data-copy="all">모든 요일에 복사</button></div>
+      </div>
+      <div class="row" style="margin-top:6px; font-size:12px; color:var(--muted)">
+        대표 빠른 설정: <button class="btn small" data-owner="peak">아침 2 + 저녁 4</button><button class="btn small" data-owner="full">종일</button><button class="btn small" data-owner="none">수업 안 함</button>
+        <span style="margin-left:6px">손님 몰림: </span><button class="btn small" data-demand="evening">저녁에 몰림</button><button class="btn small" data-demand="daytime">낮에 고름</button><button class="btn small" data-demand="mixed">섞임</button>
+      </div>
+      <div class="slotwrap"><table class="slots" id="slotTable"></table></div>
+      <div class="legend"><span><i style="background:var(--owner)"></i>대표 수업</span><span><i style="background:var(--trainer)"></i>트레이너 수업</span><span><i style="background:var(--brand)"></i>손님 많이 오는 시간</span><span><i style="background:var(--brand-soft-2)"></i>보통</span><span><i style="background:var(--surface-2);border:1px solid var(--line)"></i>한산한 시간(할인 대상)</span></div>
+      <div class="sliders" id="supplySliders"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">3</span>수업료는 어떻게 받을까</h2>
+      <p class="lead">1:1 한 번 가격을 기준으로, 몇 회짜리 패키지를 얼마나 깎아 팔지와 손님들이 어떤 패키지를 주로 사는지를 적습니다. 한 자리에 2명, 3명을 넣는 수업도 비중으로 넣을 수 있습니다.</p>
+      <div class="sliders" id="priceSliders"></div>
+      <h3 style="font-size:13px;margin:12px 0 6px">패키지 구성</h3>
+      <table class="plain" id="packTable"></table>
+      <div class="opt" id="optGroup">
+        <div class="opt-head"><div><div class="t">한 자리에 여러 명 수업</div><div class="d">1:2(듀엣), 1:3(소그룹). 한 사람 가격은 낮지만 한 시간에 버는 돈은 늘고 자리는 덜 씁니다.</div></div><div class="seg" data-tg="groupOn"><button data-v="0">1:1만</button><button data-v="1">섞어서</button></div></div>
+        <div class="body"><div class="sliders" id="groupSliders"></div></div>
+      </div>
+      <div class="opt" id="optOff">
+        <div class="opt-head"><div><div class="t">한산한 시간 할인</div><div class="d">위 자리 표에서 '한산한 시간'으로 표시한 시간대만 싸게 파는 상품. 낮 손님을 끌어와 저녁 몰림을 덜어 줍니다.</div></div><div class="seg" data-tg="offpeakOn"><button data-v="0">안 함</button><button data-v="1">함</button></div></div>
+        <div class="body"><div class="sliders" id="offSliders"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">4</span>손님은 얼마나 오고, 얼마나 남을까</h2>
+      <p class="lead">세 숫자가 결과를 가장 크게 움직입니다. 상담 온 사람 중 등록하는 비율, 패키지를 다 쓴 사람 중 다시 끊는 비율, 그리고 한 주에 몇 번 오는지. 아래 세 버튼이 이 셋을 한 번에 바꿉니다.</p>
+      <div class="seg block" id="bands"></div>
+      <details style="margin-top:8px">
+        <summary style="font-size:12.5px;color:var(--brand);cursor:pointer">세 경우의 숫자를 직접 정하기</summary>
+        <table class="plain" id="bandTable" style="margin-top:6px"></table>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:4px">아래 비교표의 여섯 경우도 이 숫자로 계산합니다. 기준이 될 만한 값: 재등록 비율은 보통 55~60%, 잘하는 곳 60~70%, 최상위 80% 이상(파프짐 40만 회 수업 데이터).</div>
+      </details>
+      <div class="sliders" id="marketSliders"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">5</span>잘 다니던 회원이 한꺼번에 빠질 때</h2>
+      <p class="lead">트레이너 한 명이 그만두면 그 사람이 맡던 회원이 따라 나가고, 남은 수업은 환불해야 합니다. 그 달에 통장이 얼마나 내려가는지 미리 보고, 방지책과 비상금을 정해 둡니다.</p>
+      <div class="opt" id="optShock">
+        <div class="opt-head"><div><div class="t">충격 시나리오 넣기</div><div class="d">켜면 아래 달에 이탈이 한 번 일어난 것으로 계산합니다.</div></div><div class="seg" data-tg="shockOn"><button data-v="0">끔</button><button data-v="1">켬</button></div></div>
+        <div class="body">
+          <div class="row" style="margin-bottom:6px; gap:14px; font-size:12.5px">
+            <span>무슨 일 <div class="seg" data-tg="shockType"><button data-v="trainer">트레이너 퇴사</button><button data-v="other">그 밖(경쟁점·불경기)</button></div></span>
+            <span>환불 <div class="seg" data-tg="shockRefund"><button data-v="full">남은 수업 전액</button><button data-v="penalty">위약금 10% 빼고</button></div></span>
+            <span>방지책 <div class="seg" data-tg="shockPrevOn"><button data-v="0">안 함</button><button data-v="1">대표가 전 회원 달마다 직접 봄</button></div></span>
+          </div>
+          <div class="sliders" id="shockSliders"></div>
+        </div>
+      </div>
+      <h3 style="font-size:13px;margin:12px 0 4px">비상금 규칙 (가져갈 수 있는 돈을 정하는 기준)</h3>
+      <div class="sliders" id="reserveSliders"></div>
+      <div class="foot" style="margin-top:6px">방지책으로 흔히 쓰는 것: ① 회원 배정을 한 트레이너에게 몰지 않고 대표가 모든 회원을 달마다 한 번은 직접 본다 ② 출석이 2주 끊기면 바로 연락한다 ③ 남은 수업이 5회 아래로 가면 재등록을 먼저 꺼낸다 ④ 미리 받은 수업료의 일부는 환불 대비로 통장에 묶어 둔다. 이 중 ①과 ④만 숫자로 넣었습니다.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">6</span>손님을 어떻게 모을까</h2>
+      <p class="lead">광고비 없이 오는 손님(리뷰, 인스타, 동네 소문)과 소개 제도가 중심입니다. 소개는 등록이 성사될 때만 비용이 나가서, 쓴 돈 대비 들어오는 돈이 가장 큽니다.</p>
+      <div class="sliders" id="organicSliders"></div>
+      <div class="opt" id="optRef">
+        <div class="opt-head"><div><div class="t">소개 제도</div><div class="d">소개한 사람과 소개받은 사람 둘 다 깎아 줍니다. 소개한 사람은 다음 결제 때, 소개받은 사람은 첫 결제 때.</div></div><div class="seg" data-tg="refOn"><button data-v="0">안 함</button><button data-v="1">함</button></div></div>
+        <div class="body"><div class="sliders" id="refSliders"></div></div>
+      </div>
+      <div class="opt" id="optTrial">
+        <div class="opt-head"><div><div class="t">무료 체험 수업</div><div class="d">자리 하나와 트레이너 시간이 들어갑니다. 대표가 직접 하면 현금은 안 나갑니다.</div></div><div class="seg" data-tg="trialOn"><button data-v="0">안 함</button><button data-v="1">함</button></div></div>
+        <div class="body"><div class="sliders" id="trialSliders"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">7</span>트레이너에게 얼마를 줄까</h2>
+      <p class="lead">수업 한 번 할 때마다 수업료의 일정 비율을 주는 방식(프리랜서)과 월급을 주는 방식(정직원) 중 고릅니다.</p>
+      <div class="row" style="margin-bottom:6px"><div class="seg" data-tg="empType"><button data-v="freelance">수업마다 비율로</button><button data-v="employee">월급으로</button></div></div>
+      <div class="sliders" id="compSliders"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">8</span>매달 나가는 돈과 세금</h2>
+      <p class="lead">월세는 1번에서 정해집니다. 여기엔 그 밖의 고정비와 대표 월급, 세금 가정을 넣습니다. 대표 월급을 0으로 두면 수익이 실제보다 좋아 보이니 꼭 넣으세요.</p>
+      <div class="sliders" id="fixedSliders"></div>
+      <div class="row" style="margin-top:10px; font-size:12.5px; gap:14px">
+        <span>지금 가게 투자금 <div class="seg" data-tg="sunk"><button data-v="1">이미 썼음</button><button data-v="0">새로 들어감</button></div></span>
+        <span>계절 영향(1월·5~6월 ↑, 8월·12월 ↓) <div class="seg" data-tg="seasonOn"><button data-v="0">끔</button><button data-v="1">켬</button></div></span>
+        <span>자리가 모자라면 트레이너 자동 충원 <div class="seg" data-tg="autoHire"><button data-v="0">끔</button><button data-v="1">켬</button></div></span>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="btnReset">전부 처음값으로</button>
+        <button class="btn" id="btnJSON">숫자 전체 복사</button>
+        <button class="btn" id="btnImportToggle">복사한 숫자 붙여넣어 불러오기</button>
+      </div>
+      <div id="importBox" hidden style="margin-top:8px">
+        <textarea id="importText" style="width:100%;min-height:90px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface)" placeholder="상대가 '숫자 전체 복사'로 보낸 내용을 여기 붙여넣고 아래 버튼"></textarea>
+        <div class="row" style="margin-top:6px"><button class="btn primary" id="btnImport">이 숫자로 바꾸기</button><span style="font-size:11.5px;color:var(--muted)">같은 화면을 못 쓰는 상대와 숫자를 주고받을 때 씁니다.</span></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= 결과 ================= -->
+  <section class="col-results">
+    <div class="card" id="takeHomeCard">
+      <h2>대표가 집에 가져갈 수 있는 돈 <span class="chip muted" id="resLoc"></span></h2>
+      <div id="takeHome"></div>
+    </div>
+    <div class="card">
+      <h2>한눈에 보기</h2>
+      <div class="hero" id="hero"></div>
+      <div class="kpis" id="kpis" style="margin-top:10px"></div>
+      <div class="alerts" id="alerts" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="chart-t"><span>달마다 남는 돈 (수업한 만큼만 매출로 계산)</span><span class="d">만원 · 빨간 점선이 0</span></div>
+      <svg class="chart" id="chartOP" viewBox="0 0 800 190" preserveAspectRatio="none"></svg>
+      <div class="chart-t" style="margin-top:12px"><span>통장 잔고 흐름 (미리 받은 수업료 포함)</span><span class="d">만원 · 가장 낮은 점이 필요한 자본</span></div>
+      <svg class="chart" id="chartCash" viewBox="0 0 800 190" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="card">
+      <div class="chart-t"><span>요일 × 시간대, 자리가 얼마나 차는지 (12개월째)</span><span class="d">진할수록 꽉 참 · 빨간 테두리는 자리가 모자란 시간</span></div>
+      <div class="heat" id="heat"></div>
+    </div>
+    <div class="twoc">
+      <div class="card">
+        <div class="chart-t"><span>손님 수</span><span class="d">명 · 잔여 수업이 남은 사람</span></div>
+        <svg class="chart" id="chartMembers" viewBox="0 0 400 190" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="card">
+        <div class="chart-t"><span>누가 몇 번 가르치나</span><span class="d">월 수업 수 · <i style="display:inline-block;width:9px;height:9px;background:var(--series-1);border-radius:2px"></i> 대표 <i style="display:inline-block;width:9px;height:9px;background:var(--series-2);border-radius:2px;margin-left:6px"></i> 트레이너 <i style="display:inline-block;width:9px;height:9px;background:var(--series-empty);border-radius:2px;margin-left:6px"></i> 빈 자리</span></div>
+        <svg class="chart" id="chartLessons" viewBox="0 0 400 190" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+    <div class="card">
+      <div class="chart-t"><span>손님 모으기, 어디가 남는 장사인가</span><span class="d">7~18개월째 월평균</span></div>
+      <table class="cmp" id="chanTable"><thead><tr><th>방법</th><th class="num">한 달 비용</th><th class="num">상담</th><th class="num">등록</th><th class="num">한 명 모으는 데 든 돈</th><th class="num">쓴 돈 대비 첫 결제</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card">
+      <div class="chart-t"><span>거꾸로 계산 (대표가 한 달에 가져가고 싶은 돈 기준)</span><span class="d">13~24개월째 실제 수치로</span></div>
+      <div class="kpis" id="reverse"></div>
+    </div>
+    <div class="card">
+      <div class="chart-t"><span>여섯 가지 경우 비교</span><span class="d">4번의 세 버튼 × 위치 둘. 나머지 설정은 지금 그대로</span></div>
+      <div style="overflow-x:auto"><table class="cmp" id="cmpTable"><thead><tr><th>경우</th><th class="num">월세+관리비</th><th class="num">손익 0 되는 달</th><th class="num">통장 회복</th><th class="num">필요한 자본</th><th class="num">3년 누적 이익</th><th class="num">자리 찬 비율</th><th class="num">못 받은 손님</th></tr></thead><tbody></tbody></table></div>
+      <div class="foot" id="footNote"></div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+// ============================================================
+// ENGINE_START  (node 회귀 테스트가 이 블록을 추출해 실행 — 브라우저 API 금지)
+// ============================================================
+const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+const H0 = 6, H1 = 24;                       // 06시 ~ 24시 사이에서 영업시간 선택
+const LEVELS = { L: 0.3, M: 0.6, H: 1.0 };
+const MONTHS = 36, WEEKS = 4.33, MAX_TRAINERS = 2;
+const SEASON = { 1: 1.3, 2: 1.1, 3: 1.0, 4: 1.05, 5: 1.15, 6: 1.1, 7: 0.9, 8: 0.85, 9: 1.0, 10: 1.0, 11: 0.9, 12: 0.8 };
+const BANDS = {
+  A: { name: '조심스럽게', conv: 30, reenroll: 50, freq: 1.5 },
+  B: { name: '보통', conv: 40, reenroll: 60, freq: 2.0 },
+  C: { name: '잘 될 때', conv: 50, reenroll: 72, freq: 2.0 },
+};
+function hourArr(fn) { const a = []; for (let h = 0; h < 24; h++) a.push(fn(h)); return a; }
+const OWNER_PRESETS = {
+  peak: hourArr(h => h === 7 || h === 8 || (h >= 18 && h <= 21)),
+  full: hourArr(h => h >= 9 && h <= 21 && h !== 13),
+  none: hourArr(() => false),
+};
+const TRAINER_TPL = [hourArr(h => h >= 10 && h <= 21 && h !== 14), hourArr(h => (h >= 7 && h <= 9) || (h >= 16 && h <= 21))];
+const DEMAND_PRESETS = {
+  evening: hourArr(h => (h === 7 ? 'H' : (h === 6 || h === 8 || h === 12 || h === 16) ? 'M' : (h >= 17 && h <= 21) ? 'H' : h === 22 ? 'M' : 'L')),
+  daytime: hourArr(h => ((h >= 9 && h <= 11) || h === 14 || h === 18 || h === 19) ? 'H' : (h === 7 || h === 8 || h === 12 || h === 13 || h === 15 || h === 16 || h === 17 || h === 20) ? 'M' : 'L'),
+  mixed:   hourArr(h => (h === 7 || (h >= 17 && h <= 20)) ? 'H' : (h >= 8 && h <= 16) || h === 21 ? 'M' : 'L'),
+};
+function defaultDay(d) {
+  const weekend = d >= 5;
+  return {
+    open: d !== 6,
+    start: weekend ? 9 : 6, end: weekend ? 18 : 22,
+    owner: weekend ? hourArr(h => h >= 10 && h <= 13) : OWNER_PRESETS.peak.slice(),
+    t: [weekend ? hourArr(h => h >= 9 && h <= 17 && h !== 13) : TRAINER_TPL[0].slice(), weekend ? hourArr(h => h >= 10 && h <= 16) : TRAINER_TPL[1].slice()],
+    demand: weekend ? DEMAND_PRESETS.daytime.slice() : DEMAND_PRESETS.evening.slice(),
+  };
+}
+// 지금 현황 입력(상태 scope). 모델의 출발점과 가정 맞추기의 재료.
+const STATUS_SPEC = [
+  { id: 'leads', label: '한 달 상담 수 (최근 3개월 평균)', min: 0, max: 80, step: 1, unit: '건', hint: '전화·방문·DM 문의 중 상담까지 온 수' },
+  { id: 'enroll', label: '그중 새로 등록한 사람', min: 0, max: 60, step: 1, unit: '명', hint: '상담 10명 중 몇 명이 끊었는지 여기서 계산합니다' },
+  { id: 'finished', label: '한 달에 패키지를 다 쓴 사람', min: 0, max: 80, step: 1, unit: '명', hint: '' },
+  { id: 'reenrolled', label: '그중 다시 끊은 사람', min: 0, max: 80, step: 1, unit: '명', hint: '다 쓴 사람 중 몇 명이 다시 끊었는지 여기서 계산합니다' },
+  { id: 'lessons', label: '한 달 수업 수 (전체)', min: 0, max: 1200, step: 10, unit: '회', hint: '1:2 수업은 1회로 셉니다' },
+  { id: 'ownerLessons', label: '그중 대표가 한 수업', min: 0, max: 600, step: 10, unit: '회', hint: '' },
+  { id: 'payments', label: '한 달 결제액 (카드+현금)', min: 0, max: 20000, step: 50, unit: '만원', hint: '선결제 들어온 돈. 수업한 만큼이 아니라 받은 돈' },
+  { id: 'cashNow', label: '지금 사업 통장 잔고', min: 0, max: 100000, step: 100, unit: '만원', hint: '시뮬레이션의 통장 출발점' },
+  { id: 'trainerMemberShare', label: '트레이너가 주로 맡는 회원 비율', min: 0, max: 100, step: 5, unit: '%', hint: '트레이너가 그만두면 이 회원들이 흔들립니다' },
+];
+const DEFAULT_COHORTS = [{ size: 10, n: 5, rem: 5 }, { size: 20, n: 8, rem: 10 }, { size: 30, n: 12, rem: 15 }, { size: 50, n: 5, rem: 25 }];
+const DEFAULT_STATUS = { leads: 12, enroll: 5, finished: 8, reenrolled: 5, lessons: 260, ownerLessons: 120, payments: 1500, cashNow: 3000, trainerMemberShare: 60 };
+const SPEC = [
+  // 1 위치 공통
+  { g: 'locCommon', id: 'sqmPerPerson', label: '손님 한 명이 운동하는 데 필요한 평수', min: 3, max: 15, step: 0.5, def: 7, unit: '평', need: true, hint: '전용평수 ÷ 이 값 = 동시에 운동할 수 있는 최대 인원. 평수를 줄이면 여기서 제일 먼저 잃습니다' },
+  // 2 자리
+  { g: 'supply', id: 'trainersInitial', label: '트레이너 수 (대표 빼고)', min: 0, max: 2, step: 1, def: 1, unit: '명', hint: '대표 포함 최대 3명. 위 표의 트레이너 행이 이 수만큼 켜집니다' },
+  { g: 'supply', id: 'flexShift', label: '원하는 시간이 꽉 찼을 때 다른 시간으로 옮기는 손님', min: 0, max: 100, step: 5, def: 30, unit: '%', need: true, hint: '나머지는 그 달에 수업을 못 받고 미뤄집니다' },
+  { g: 'supply', id: 'utilCap', label: '자리가 이만큼 차면 새 손님을 받지 않음', min: 60, max: 100, step: 5, def: 95, unit: '%', hint: '넘치는 손님은 "못 받은 손님"으로 셉니다' },
+  { g: 'supply', id: 'hireTrigger', label: '자동 충원 기준 (자리를 원하는 사람 ÷ 자리)', min: 60, max: 100, step: 5, def: 85, unit: '%', hint: '3개월 평균이 이 값을 넘으면 다음 달 트레이너 1명 추가(최대 2명). 7번에서 끄고 켭니다' },
+  // 3 가격
+  { g: 'price', id: 'price11', label: '1:1 수업 한 번 가격 (부가세 포함)', min: 50000, max: 150000, step: 5000, def: 90000, unit: '원', hint: '반포 1:1 전문 스튜디오 88,000원~, 체인 PT 55,000~66,000원, 서울 평균 6~8만원. 서래 프라이빗 기준 9만원' },
+  { g: 'group', id: 'g2share', label: '1:2 수업 비중', min: 0, max: 80, step: 5, def: 30, unit: '%', need: true, hint: '전체 수업 중 두 명이 함께 듣는 비중' },
+  { g: 'group', id: 'g2ratio', label: '1:2일 때 한 사람 가격', min: 40, max: 90, step: 5, def: 65, unit: '% of 1:1', need: true, hint: '65%면 한 시간에 1:1의 1.3배를 법니다' },
+  { g: 'group', id: 'g3share', label: '1:3 수업 비중', min: 0, max: 60, step: 5, def: 0, unit: '%', need: true, hint: '세 명 수업. 넓은 공간이 있을 때만 가능' },
+  { g: 'group', id: 'g3ratio', label: '1:3일 때 한 사람 가격', min: 30, max: 80, step: 5, def: 50, unit: '% of 1:1', need: true, hint: '50%면 한 시간에 1:1의 1.5배' },
+  { g: 'off', id: 'offDisc', label: '한산한 시간 할인율', min: 5, max: 40, step: 5, def: 20, unit: '%', need: true, hint: '' },
+  { g: 'off', id: 'offElasticity', label: '할인하면 한산한 시간 손님이 느는 정도', min: 0, max: 3, step: 0.25, def: 1.5, unit: '배', need: true, hint: '20% 할인 × 1.5 = 그 시간대 수요 +30%' },
+  { g: 'off', id: 'offLeadUplift', label: '할인 상품 덕에 새로 오는 상담', min: 0, max: 50, step: 5, def: 15, unit: '%', need: true, hint: '낮 시간이 되는 주부, 프리랜서, 시니어' },
+  // 4 손님 흐름
+  { g: 'market', id: 'conv', label: '상담 → 등록 비율', min: 10, max: 80, step: 1, def: 40, unit: '%', need: true, hint: '상담 10명 중 몇 명이 끊는지. 지금 가게 상담 장부 3개월치로 바꾸세요' },
+  { g: 'market', id: 'reenroll', label: '재등록 비율', min: 20, max: 95, step: 1, def: 60, unit: '%', hint: '패키지를 다 쓴 사람 중 다시 끊는 비율. 업계 데이터(파프짐 40만 회 수업): 보통 55~60, 잘하는 곳 60~70, 최상위 80 이상' },
+  { g: 'market', id: 'freq', label: '한 주에 몇 번 오나', min: 1, max: 4, step: 0.5, def: 2, unit: '회', hint: '한 달이면 × 4.33. 월 6회 넘게 오는 손님이 재등록을 훨씬 많이 합니다' },
+  { g: 'market', id: 'dropout', label: '중간에 그만두고 환불받는 손님', min: 0, max: 10, step: 0.5, def: 2, unit: '%/월', need: true, hint: '남은 수업 값에서 위약금(전체의 10%까지)을 빼고 돌려줍니다' },
+  { g: 'market', id: 'expiry', label: '기한이 지나 사라지는 수업', min: 0, max: 5, step: 0.5, def: 1, unit: '%/월', need: true, hint: '매출로는 잡히지만 분쟁 소지가 있는 돈' },
+  // 5 모으기
+  { g: 'organic', id: 'organicLeads', label: '돈 안 들이고 오는 상담', min: 0, max: 60, step: 1, def: 12, unit: '건/월', need: true, hint: '네이버 리뷰, 인스타, 당근, 아파트 커뮤니티. 지금 가게의 한 달 상담 수로 바꾸세요' },
+  { g: 'organic', id: 'referralRate', label: '손님이 지인을 데려오는 비율', min: 0, max: 15, step: 0.5, def: 4, unit: '%/월', need: true, hint: '손님 100명이면 한 달에 4명 소개. 소개 제도를 켜면 아래 배수만큼 늘어납니다' },
+  { g: 'ref', id: 'referrerDisc', label: '소개한 사람: 다음 결제 할인', min: 0, max: 30, step: 1, def: 10, unit: '%', need: true, hint: '소개가 등록으로 이어질 때. 다시 끊을 때 깎아 주므로 비용은 재등록 비율만큼만 듭니다' },
+  { g: 'ref', id: 'refereeDisc', label: '소개받은 사람: 첫 결제 할인', min: 0, max: 30, step: 1, def: 10, unit: '%', need: true, hint: '' },
+  { g: 'ref', id: 'incentiveBoost', label: '제도가 있을 때 소개가 느는 정도', min: 0, max: 200, step: 10, def: 50, unit: '%', need: true, hint: '50%면 소개 4% → 6%' },
+  { g: 'ref', id: 'referralConvMult', label: '소개로 온 사람의 등록 비율 (일반 대비)', min: 1, max: 2.5, step: 0.1, def: 1.5, unit: '배', need: true, hint: '최대 90%' },
+  { g: 'trial', id: 'trials', label: '한 달 체험 수업 수', min: 1, max: 20, step: 1, def: 4, unit: '건', need: true, hint: '' },
+  { g: 'trial', id: 'trialConv', label: '체험 → 등록 비율', min: 10, max: 90, step: 5, def: 50, unit: '%', need: true, hint: '' },
+  // 충격과 대비
+  { g: 'shock', id: 'shockMonth', label: '몇 개월째에 일어나나', min: 1, max: 36, step: 1, def: 6, unit: '개월째', hint: '' },
+  { g: 'shock', id: 'shockPct', label: '흔들리는 회원 중 실제로 나가는 비율', min: 0, max: 100, step: 5, def: 40, unit: '%', need: true, hint: '트레이너 퇴사형이면 그 트레이너 담당 회원 중, 그 밖이면 전체 회원 중' },
+  { g: 'shock', id: 'shockRehire', label: '트레이너 다시 뽑는 데 걸리는 기간', min: 0, max: 6, step: 1, def: 2, unit: '개월', hint: '그동안 그 사람 자리는 비어 있음' },
+  { g: 'shock', id: 'shockPrevCut', label: '방지책을 하면 이탈이 줄어드는 폭', min: 0, max: 90, step: 5, def: 50, unit: '%', need: true, hint: '대표가 모든 회원을 달마다 직접 한 번 이상 봐 주면 트레이너가 바뀌어도 남는 비율이 올라갑니다' },
+  { g: 'reserve', id: 'reserveRefundPct', label: '미리 받은 수업료 중 환불 대비로 묶어 둘 비율', min: 0, max: 100, step: 5, def: 30, unit: '%', hint: '한꺼번에 환불이 와도 돌려줄 수 있는 돈' },
+  { g: 'reserve', id: 'reserveMonths', label: '고정비 몇 달치를 비상금으로 둘까', min: 0, max: 6, step: 1, def: 2, unit: '개월', hint: '월세·관리비·공과금·대표 월급·트레이너 월급 기준' },
+  // 6 보수
+  { g: 'comp', id: 'commission', label: '수업 한 번당 트레이너 몫', min: 20, max: 70, step: 1, def: 45, unit: '%', hint: '수업료의 40~60%가 보통(가게:트레이너 = 6:4 또는 5:5). 월급 없음' },
+  { g: 'comp', id: 'basePay', label: '월급 (정직원)', min: 150, max: 400, step: 10, def: 220, unit: '만원', hint: '초보 180~250, 경력 300 이상' },
+  { g: 'comp', id: 'empCommission', label: '월급 위에 수업당 얹는 몫 (정직원)', min: 0, max: 40, step: 1, def: 20, unit: '%', hint: '' },
+  { g: 'comp', id: 'insurance', label: '4대보험 가게 부담 (정직원)', min: 0, max: 15, step: 0.5, def: 10.5, unit: '% of 월급', hint: '' },
+  // 7 고정비
+  { g: 'fixed', id: 'ownerSalary', label: '대표 월급 (생활비)', min: 0, max: 1000, step: 50, def: 400, unit: '만원', need: true, hint: '' },
+  { g: 'fixed', id: 'utilities', label: '전기·수도·가스·통신', min: 0, max: 200, step: 5, def: 40, unit: '만원', need: true, hint: '60평 기준으로 바꾸세요' },
+  { g: 'fixed', id: 'misc', label: '예약 앱·음악 저작권·세탁·소모품·보험·세무', min: 0, max: 200, step: 5, def: 40, unit: '만원', need: true, hint: '' },
+  { g: 'fixed', id: 'supplies', label: '수업 한 번당 소모품', min: 0, max: 5000, step: 500, def: 1000, unit: '원', hint: '물, 수건, 테이핑' },
+  { g: 'fixed', id: 'cardFee', label: '카드 수수료', min: 0.5, max: 3, step: 0.1, def: 1.5, unit: '%', hint: '' },
+  { g: 'fixed', id: 'taxRate', label: '세금 대략 (소득세+지방세)', min: 0, max: 45, step: 1, def: 20, unit: '%', hint: '세후 실수령 계산용' },
+  { g: 'fixed', id: 'targetIncome', label: '대표가 한 달에 가져가고 싶은 돈', min: 200, max: 2000, step: 50, def: 600, unit: '만원', hint: '아래 거꾸로 계산이 이 금액을 목표로 삼습니다' },
+  { g: 'fixed', id: 'depInterior', label: '인테리어 비용 나눠 잡는 기간', min: 24, max: 120, step: 12, def: 60, unit: '개월', hint: '' },
+  { g: 'fixed', id: 'depEquip', label: '기구 비용 나눠 잡는 기간', min: 12, max: 84, step: 12, def: 36, unit: '개월', hint: '' },
+];
+const LOC_SPEC = [
+  { id: 'area', label: '전용평수', min: 10, max: 120, step: 1, unit: '평', hint: '' },
+  { id: 'rpp', label: '전용평당 임대료', min: 3, max: 45, step: 0.5, unit: '만원/평', hint: '서래마을 1층 실측: 초입 대로변 약 12만, 카페거리 중심 약 32만. 2층·지하는 그보다 낮음' },
+  { id: 'mgmt', label: '관리비', min: 0, max: 200, step: 5, unit: '만원/월', hint: '' },
+  { id: 'deposit', label: '보증금', min: 0, max: 30000, step: 500, unit: '만원', hint: '나중에 돌려받는 돈. 통장에서만 빠집니다' },
+];
+const LOC_CUR = [];
+const LOC_MOVE = [
+  { id: 'premium', label: '권리금', min: 0, max: 20000, step: 500, unit: '만원', hint: '' },
+  { id: 'interiorPer', label: '인테리어 평당', min: 0, max: 400, step: 10, unit: '만원/평', hint: '견적으로 바꾸세요' },
+  { id: 'equipment', label: '기구 (추가·교체)', min: 0, max: 10000, step: 500, unit: '만원', hint: '' },
+  { id: 'signage', label: '간판·오픈 홍보', min: 0, max: 3000, step: 100, unit: '만원', hint: '' },
+  { id: 'permits', label: '신고·설계', min: 0, max: 1000, step: 50, unit: '만원', hint: '' },
+  { id: 'restoration', label: '지금 가게 원상복구', min: 0, max: 5000, step: 100, unit: '만원', hint: '' },
+  { id: 'construction', label: '공사·이사 기간 (수업 쉼)', min: 0, max: 3, step: 1, unit: '개월', hint: '' },
+  { id: 'overlap', label: '월세가 겹치는 기간', min: 0, max: 4, step: 1, unit: '개월', hint: '그 뒤에 지금 가게 보증금을 돌려받음' },
+  { id: 'moveChurn', label: '옮기면 못 오게 되는 손님', min: 0, max: 50, step: 5, unit: '%', hint: '남은 수업 값은 전액 환불' },
+  { id: 'reenrollDelta', label: '공간이 줄어 재등록이 변하는 폭', min: -20, max: 10, step: 1, unit: '%p', hint: '라운지·샤워·기구가 줄면 재등록이 떨어질 수 있음. 모르면 0' },
+  { id: 'priceDelta', label: '공간이 줄어 가격을 바꿔야 하는 폭', min: -20, max: 10, step: 1, unit: '%', hint: '좁아지면 같은 값 받기 어려울 수 있음. 모르면 0' },
+];
+const DEFAULT_LOC = {
+  current: { area: 60, rpp: 15, mgmt: 40, deposit: 5000 },
+  move: { area: 30, rpp: 18, mgmt: 30, deposit: 5000, premium: 0, interiorPer: 150, equipment: 2000, signage: 500, permits: 100, restoration: 500, construction: 1, overlap: 1, moveChurn: 10, reenrollDelta: 0, priceDelta: 0 },
+};
+const DEFAULT_PACKS = [{ size: 10, disc: 0, share: 20 }, { size: 20, disc: 5, share: 30 }, { size: 30, disc: 10, share: 40 }, { size: 50, disc: 15, share: 10 }];
+
+function defaultParams() {
+  const p = {};
+  SPEC.forEach(s => { p[s.id] = s.def; });
+  Object.assign(p, {
+    band: 'B', loc: 'current', groupOn: 0, offpeakOn: 0, refOn: 1, trialOn: 0, empType: 'freelance', autoHire: 1, seasonOn: 0, sunk: 1,
+    shockOn: 0, shockType: 'trainer', shockRefund: 'full', shockPrevOn: 1,
+    startYear: 2026, startMonth: 11,
+    bands: JSON.parse(JSON.stringify(BANDS)),
+    status: Object.assign({}, DEFAULT_STATUS),
+    cohorts: DEFAULT_COHORTS.map(x => Object.assign({}, x)),
+    days: DAYS.map((_, d) => defaultDay(d)),
+    packs: DEFAULT_PACKS.map(x => Object.assign({}, x)),
+    current: Object.assign({}, DEFAULT_LOC.current),
+    move: Object.assign({}, DEFAULT_LOC.move),
+  });
+  return p;
+}
+function calMonth(p, t) { return ((p.startMonth - 1 + t) % 12) + 1; }
+function calLabel(p, t) { const m0 = p.startMonth - 1 + t; return (p.startYear + Math.floor(m0 / 12)) + '-' + String((m0 % 12) + 1).padStart(2, '0'); }
+
+// 파생값: 패키지·수업 형태 (UI와 엔진이 같이 씀)
+function derive(p) {
+  const s2 = p.groupOn ? p.g2share / 100 : 0, s3 = p.groupOn ? p.g3share / 100 : 0;
+  const s1 = Math.max(0, 1 - s2 - s3);
+  const slotsPerMS = s1 + s2 / 2 + s3 / 3;          // 손님 1명의 수업 1번이 쓰는 트레이너 시간
+  const groupAvg = 1 / slotsPerMS;                   // 한 시간에 가르치는 평균 인원
+  const priceFactor = s1 + s2 * p.g2ratio / 100 + s3 * p.g3ratio / 100;
+  const packs = p.packs.filter(x => x.size > 0 && x.share > 0);
+  const shareSum = packs.reduce((a, x) => a + x.share, 0) || 1;
+  const avgSize = packs.reduce((a, x) => a + x.share * x.size, 0) / shareSum || 30;
+  const sessW = packs.reduce((a, x) => a + x.share * x.size, 0) || 1;
+  const avgDisc = packs.reduce((a, x) => a + x.share * x.size * (x.disc / 100), 0) / sessW;
+  return { s1, s2, s3, slotsPerMS, groupAvg, priceFactor, avgSize, avgDisc };
+}
+
+function simulate(p) {
+  const MAN = 10000;
+  const isMove = p.loc === 'move';
+  const loc = isMove ? p.move : p.current, cur = p.current;
+  const construction = isMove ? loc.construction : 0, overlap = isMove ? loc.overlap : 0;
+  const D = derive(p);
+  const price11 = p.price11 * (isMove ? 1 + loc.priceDelta / 100 : 1);
+  const perSessionPay = price11 * D.priceFactor * (1 - D.avgDisc);   // 결제 기준 수업 1번 값(부가세 포함)
+  const monthlyMS = p.freq * WEEKS;
+  const reenrollRate = Math.min(0.98, Math.max(0, (p.reenroll + (isMove ? loc.reenrollDelta : 0)) / 100));
+  const spaceCap = Math.max(1, Math.floor(loc.area / p.sqmPerPerson));
+
+  // 주간 시간표 → 셀
+  const cells = [];
+  for (let d = 0; d < 7; d++) {
+    const day = p.days[d]; if (!day.open) continue;
+    for (let h = day.start; h < day.end; h++) cells.push({ d, h, lvl: day.demand[h] || 'M', ownerOn: !!day.owner[h], tOn: [!!day.t[0][h], !!day.t[1][h]] });
+  }
+  const isL = cells.map(c => c.lvl === 'L');
+  const w = cells.map((c, i) => { const b = LEVELS[c.lvl] || 0.6; return (p.offpeakOn && isL[i]) ? b * (1 + p.offElasticity * p.offDisc / 100) : b; });
+  const wSum = w.reduce((a, b) => a + b, 0) || 1;
+  const offShare = p.offpeakOn ? w.reduce((a, x, i) => a + (isL[i] ? x : 0), 0) / wSum : 0;
+  const offDisc = p.offpeakOn ? p.offDisc / 100 : 0;
+  const enrollPayBase = perSessionPay * D.avgSize * (1 - offDisc * offShare);
+  const openDaysPerWeek = p.days.filter(x => x.open).length || 1;
+
+  // 고정비
+  const rent = loc.area * loc.rpp * MAN, mgmt = loc.mgmt * MAN, rentCur = (cur.area * cur.rpp + cur.mgmt) * MAN;
+  const utilities = p.utilities * MAN, misc = p.misc * MAN, ownerSalary = p.ownerSalary * MAN;
+  const basePay = p.empType === 'employee' ? p.basePay * MAN : 0;
+  const insuranceRate = p.empType === 'employee' ? p.insurance / 100 : 0;
+  const commission = (p.empType === 'employee' ? p.empCommission : p.commission) / 100;
+
+  // 초기 투자
+  let interior = 0, equipment = 0, invest0 = 0, depositBack = 0, restoration = 0;
+  if (isMove) { interior = loc.interiorPer * loc.area * MAN; equipment = loc.equipment * MAN; depositBack = cur.deposit * MAN; restoration = loc.restoration * MAN; invest0 = loc.deposit * MAN + loc.premium * MAN + interior + equipment + (loc.signage + loc.permits) * MAN; }
+  else if (!p.sunk) { interior = p.move.interiorPer * cur.area * MAN; equipment = p.move.equipment * MAN; invest0 = cur.deposit * MAN + interior + equipment + (p.move.signage + p.move.permits) * MAN; }
+  const depOf = t => (t < p.depInterior ? interior / p.depInterior : 0) + (t < p.depEquip ? equipment / p.depEquip : 0);
+  const oneOffVat0 = isMove ? (loc.signage + loc.permits) * MAN : (!p.sunk ? (p.move.signage + p.move.permits) * MAN : 0);
+  const oneOffNoVat0 = isMove ? loc.premium * MAN : 0;
+
+  // 상태 — 출발점은 '지금 현황'의 회원 표(패키지별 인원 × 평균 남은 회수)
+  const cohorts = (p.cohorts || []).filter(c => c.n > 0 && c.rem > 0);
+  let members = cohorts.reduce((a, c) => a + c.n, 0);
+  let poolInit = cohorts.reduce((a, c) => a + c.n * c.rem, 0), pool = 0, poolFree = 0;
+  const sInit = members > 0 ? Math.max(1, poolInit / members) : 1;
+  let unearned = poolInit * perSessionPay, cash = (p.status && p.status.cashNow || 0) * MAN, vatAccrued = 0;
+  const membersStart = members, cashStart = cash;
+  let trainersActive = Math.min(MAX_TRAINERS, Math.max(0, Math.round(p.trainersInitial)));
+  let hiresPending = 0, rehireAt = -1; const pressHist = []; const rows = [];
+  let moveRefund = 0;
+  if (isMove && members > 0) { const churned = members * loc.moveChurn / 100, frac = churned / members; moveRefund = unearned * frac; unearned -= moveRefund; poolInit -= poolInit * frac; members -= churned; }
+  const fixedCashMonthly = rent + mgmt + utilities + misc + ownerSalary + basePay * trainersActive * (1 + insuranceRate);
+  const reserveOf = (unearnedNow, payrollNow) => unearnedNow * (p.reserveRefundPct / 100) + (rent + mgmt + utilities + misc + ownerSalary + payrollNow) * p.reserveMonths;
+  const now = { cash: cashStart, unearned, reserve: reserveOf(unearned, basePay * trainersActive * (1 + insuranceRate)), members: membersStart, poolInit };
+  now.takeable = now.cash - now.reserve;
+
+  for (let t = 0; t < MONTHS; t++) {
+    const cm = calMonth(p, t), season = p.seasonOn ? (SEASON[cm] || 1) : 1, inC = t < construction;
+    if (hiresPending > 0 && trainersActive < MAX_TRAINERS) { trainersActive += 1; hiresPending = 0; }
+    if (rehireAt === t && trainersActive < MAX_TRAINERS) { trainersActive += 1; rehireAt = -1; }
+
+    // 0) 충격: 잘 다니던 회원이 한꺼번에 빠지는 달
+    let shockChurn = 0, shockRefundAmt = 0;
+    if (p.shockOn && !inC && t === p.shockMonth - 1 && members > 0) {
+      const base = p.shockType === 'trainer' ? members * (p.status.trainerMemberShare / 100) / Math.max(1, trainersActive) : members;
+      shockChurn = Math.min(members, base * (p.shockPct / 100) * (p.shockPrevOn ? 1 - p.shockPrevCut / 100 : 1));
+      const frac = shockChurn / members, remValue = unearned * frac;
+      const penalty = p.shockRefund === 'penalty' ? Math.min(remValue, 0.10 * enrollPayBase * shockChurn) : 0;
+      shockRefundAmt = remValue - penalty; unearned -= remValue; poolInit -= poolInit * frac; pool -= pool * frac; members -= shockChurn;
+      if (p.shockType === 'trainer' && trainersActive > 0) { trainersActive -= 1; rehireAt = t + Math.max(1, p.shockRehire); }
+      cash -= shockRefundAmt; // 환불은 그 달 통장에서 바로 나감 (아래 cf에도 합산)
+    }
+
+    // 자리(손님-수업 단위, 월)
+    const cap = [], ownerShare = [];
+    let capTotal = 0, capH = 0, lanesWeek = 0, hoursWeek = 0, ownerLanesWeek = 0;
+    cells.forEach((c, i) => {
+      let lanes = (c.ownerOn ? 1 : 0); for (let k = 0; k < trainersActive; k++) lanes += c.tOn[k] ? 1 : 0;
+      const peopleCap = inC ? 0 : Math.min(lanes * D.groupAvg, spaceCap);
+      const cMonth = peopleCap * WEEKS;
+      cap.push(cMonth); ownerShare.push(lanes > 0 ? (c.ownerOn ? 1 : 0) / lanes : 0);
+      capTotal += cMonth; if (c.lvl === 'H') capH += cMonth;
+      lanesWeek += lanes; if (lanes > 0) hoursWeek += 1; ownerLanesWeek += c.ownerOn ? 1 : 0;
+    });
+
+    // 1) 중간 이탈 환불
+    let refunds = 0, penaltyIncome = 0, dropouts = 0;
+    if (!inC && members > 0 && poolInit + pool > 0) {
+      dropouts = members * p.dropout / 100; const frac = dropouts / members, remValue = unearned * frac;
+      const penalty = Math.min(remValue, 0.10 * enrollPayBase * dropouts);
+      refunds = remValue - penalty; penaltyIncome = penalty; unearned -= remValue; poolInit -= poolInit * frac; pool -= pool * frac; members -= dropouts;
+    }
+
+    // 2) 수요 배분 → 소화
+    const paidBefore = poolInit + pool, avgVal = paidBefore > 0 ? unearned / paidBefore : perSessionPay;
+    const trialMS = (!inC && p.trialOn) ? p.trials : 0;
+    const demandMS = inC ? 0 : Math.min(members * monthlyMS, paidBefore + poolFree);
+    const demandTotal = demandMS + trialMS;
+    const dmd = w.map(x => demandTotal * x / wSum);
+    const served = dmd.map((x, i) => Math.min(x, cap[i]));
+    let unserved = 0, spare = 0;
+    for (let i = 0; i < cells.length; i++) { unserved += dmd[i] - served[i]; spare += cap[i] - served[i]; }
+    const shifted = Math.min(unserved * p.flexShift / 100, spare);
+    if (shifted > 0 && spare > 0) for (let i = 0; i < cells.length; i++) served[i] += shifted * (cap[i] - served[i]) / spare;
+    let servedTotal = 0, servedH = 0, ownerMS = 0;
+    for (let i = 0; i < cells.length; i++) { servedTotal += served[i]; if (cells[i].lvl === 'H') servedH += served[i]; ownerMS += served[i] * ownerShare[i]; }
+    const trainerShare = servedTotal > 0 ? 1 - ownerMS / servedTotal : 0;
+    const servedTrial = demandTotal > 0 ? Math.min(trialMS, servedTotal * trialMS / demandTotal) : 0;
+    const servedMS = Math.max(0, servedTotal - servedTrial);
+    const totalAvail = paidBefore + poolFree;
+    const consumedInit = totalAvail > 0 ? Math.min(poolInit, servedMS * poolInit / totalAvail) : 0;
+    const consumedFresh = totalAvail > 0 ? Math.min(pool, servedMS * pool / totalAvail) : 0;
+    const consumedFree = totalAvail > 0 ? Math.min(poolFree, servedMS * poolFree / totalAvail) : 0;
+    const consumedPaid = consumedInit + consumedFresh, recognized = consumedPaid * avgVal;
+    poolInit -= consumedInit; pool -= consumedFresh; poolFree -= consumedFree; unearned -= recognized;
+    const expRate = inC ? 0 : p.expiry / 100, expiredInit = poolInit * expRate, expiredFresh = pool * expRate, expired = expiredInit + expiredFresh, expiredValue = expired * avgVal;
+    poolInit -= expiredInit; pool -= expiredFresh; unearned -= expiredValue;
+    unearned = Math.max(0, unearned); pool = Math.max(0, pool); poolInit = Math.max(0, poolInit);
+
+    // 3) 패키지 완료 → 재등록/이탈 (완료 수 = 소진 ÷ 묶음 크기)
+    const finishing = inC ? 0 : Math.min(members, consumedFresh / D.avgSize + consumedInit / sInit);
+    const reenroll = finishing * reenrollRate;
+    const lapsed = Math.min(Math.max(0, members - finishing), expiredFresh / D.avgSize + expiredInit / sInit);
+    members -= (finishing - reenroll) + lapsed;
+
+    // 4) 새 손님
+    const leadMult = season * (p.offpeakOn ? 1 + p.offLeadUplift / 100 : 1);
+    const organic = inC ? 0 : p.organicLeads * leadMult;
+    const refRate = (p.referralRate / 100) * (p.refOn ? 1 + p.incentiveBoost / 100 : 1);
+    const referralLeads = inC ? 0 : members * refRate * season;
+    const conv = p.conv / 100, refConv = Math.min(0.9, conv * p.referralConvMult);
+    let eOrg = organic * conv, eRef = referralLeads * refConv, eTrial = (!inC && p.trialOn) ? p.trials * p.trialConv / 100 : 0;
+    const newRaw = eOrg + eRef + eTrial;
+    const allowedMembers = monthlyMS > 0 ? capTotal * (p.utilCap / 100) / monthlyMS : 0;
+    const allowedNew = Math.max(0, allowedMembers - members);
+    let lostNew = 0, newEnroll = newRaw;
+    if (newRaw > allowedNew) { lostNew = newRaw - allowedNew; const s = newRaw > 0 ? allowedNew / newRaw : 0; eOrg *= s; eRef *= s; eTrial *= s; newEnroll = allowedNew; }
+
+    // 5) 결제 (소개받은 사람 첫 결제 할인, 소개한 사람 다음 결제 할인)
+    const refereeDisc = p.refOn ? p.refereeDisc / 100 : 0;
+    const payRe = reenroll * enrollPayBase;
+    const payNewRef = eRef * enrollPayBase * (1 - refereeDisc);
+    const payNewOther = (eOrg + eTrial) * enrollPayBase;
+    const referrerCost = p.refOn ? eRef * (p.referrerDisc / 100) * enrollPayBase * reenrollRate : 0;
+    const payments = payRe + payNewRef + payNewOther - referrerCost;
+    pool += (reenroll + newEnroll) * D.avgSize; unearned += payments; members += newEnroll;
+
+    // 6) 비용
+    const freeMS = consumedFree + servedTrial;
+    const trainerPay = (recognized * trainerShare + freeMS * perSessionPay * trainerShare) * commission;
+    const payroll = basePay * trainersActive, insurance = payroll * insuranceRate;
+    const cardFee = Math.max(0, payments) * p.cardFee / 100;
+    const supplies = (servedMS + servedTrial) * p.supplies;
+    const overlapRent = (isMove && t < overlap) ? rentCur : 0;
+    const vatFixed = rent + mgmt + utilities + misc + overlapRent;
+    const oneOffVat = (t === 0 ? oneOffVat0 : 0) + (isMove && t === overlap ? restoration : 0);
+    const oneOffNoVat = t === 0 ? oneOffNoVat0 : 0;
+    let vatRemit = 0;
+    if (cm === 1 || cm === 7) { vatRemit = Math.max(0, vatAccrued); vatAccrued = Math.min(0, vatAccrued); }
+    vatAccrued += (payments - refunds) / 11 - (vatFixed + supplies + oneOffVat) / 11;
+    if (t === 0) vatAccrued -= (interior + equipment + moveRefund) / 11;
+
+    // 7) 손익 (부가세 제외)
+    const revenueNet = (recognized + penaltyIncome + expiredValue) / 1.1;
+    const dep = depOf(t);
+    const expensesNet = trainerPay + payroll + insurance + cardFee + supplies / 1.1 + vatFixed / 1.1 + ownerSalary + dep / 1.1 + oneOffVat / 1.1 + oneOffNoVat;
+    const op = revenueNet - expensesNet;
+
+    // 8) 통장
+    let cf = payments - refunds - cardFee - trainerPay - payroll - insurance - supplies - vatFixed - ownerSalary - vatRemit;
+    if (t === 0) cf -= invest0 + moveRefund;
+    if (isMove && t === overlap) cf += depositBack - restoration;
+    cash += cf;
+    cf -= shockRefundAmt; // 충격 환불은 위에서 이미 통장에서 뺐으므로 흐름 기록에만 합산
+    const reserve = reserveOf(unearned, payroll + insurance);
+    if (shockRefundAmt > 0) vatAccrued -= shockRefundAmt / 11;
+
+    // 충원 판단: 자리를 원하는 사람 ÷ 자리 (소화 못 한 수요 + 돌려보낸 손님 포함)
+    const util = capTotal > 0 ? servedTotal / capTotal : 0;
+    const pressure = capTotal > 0 ? (demandTotal + lostNew * monthlyMS) / capTotal : 0;
+    pressHist.push(pressure);
+    if (p.autoHire && !inC && pressHist.length >= 3 && trainersActive + hiresPending < MAX_TRAINERS) {
+      if ((pressHist[t] + pressHist[t - 1] + pressHist[t - 2]) / 3 > p.hireTrigger / 100) hiresPending = 1;
+    }
+    const ownerLessons = ownerMS * D.slotsPerMS, trainerLessons = (servedTotal - ownerMS) * D.slotsPerMS;
+    rows.push({
+      t, label: calLabel(p, t), members, pool: poolInit + pool, poolFree, unearned, cash, cf, op, revenueNet, payments, refunds, recognized,
+      servedTotal, capTotal, util, pressure, utilH: capH > 0 ? servedH / capH : 0, ownerMS, ownerLessons, trainerLessons, lessonCap: capTotal * D.slotsPerMS,
+      trainersActive, lostNew, newEnroll, reenroll, dropouts, trainerPay, payroll, insurance, cardFee, supplies, vatRemit, vatAccrued, dep, oneOff: oneOffVat + oneOffNoVat,
+      trainerShare, lanesWeek, hoursWeek, ownerLanesWeek, shockChurn, shockRefundAmt, reserve, takeable: cash - reserve,
+      leads: { org: organic, ref: referralLeads, trial: trialMS }, enroll: { org: eOrg, ref: eRef, trial: eTrial }, referrerCost,
+      servedByCell: served, capByCell: cap, demandByCell: dmd, rentTotal: rent + mgmt,
+    });
+  }
+
+  // 요약
+  let bepIdx = -1;
+  for (let t = construction; t <= MONTHS - 3; t++) if (rows[t].op >= 0 && rows[t + 1].op >= 0 && rows[t + 2].op >= 0) { bepIdx = t; break; }
+  let minCash = 0, minCashIdx = 0, paybackIdx = -1, wentNeg = false;
+  rows.forEach(r => { if (r.cash < minCash) { minCash = r.cash; minCashIdx = r.t; } });
+  for (let t = 0; t < MONTHS; t++) { if (rows[t].cash < 0) wentNeg = true; if (wentNeg && rows[t].cash >= 0 && t > minCashIdx) { paybackIdx = t; break; } }
+  if (!wentNeg) paybackIdx = 0;
+  const cumOP = rows.reduce((a, r) => a + r.op, 0), avgUtil = rows.reduce((a, r) => a + r.util, 0) / MONTHS, lostTotal = rows.reduce((a, r) => a + r.lostNew, 0);
+  const steady = rows.slice(12, 24), sAvg = k => steady.reduce((a, r) => a + r[k], 0) / steady.length;
+  const chan = rows.slice(6, 18), cAvg = fn => chan.reduce((a, r) => a + fn(r), 0) / chan.length;
+  const ssMembers = sAvg('members'), ssOp = sAvg('op'), ssTrainerShare = sAvg('trainerShare');
+  const fixedNet = (rent + mgmt + utilities + misc) / 1.1 + ownerSalary + sAvg('payroll') + sAvg('insurance') + sAvg('dep') / 1.1;
+  const contribPerMember = ssMembers > 0 ? (ssOp + fixedNet) / ssMembers : 0;
+  const suppliesPerMember = ssMembers > 0 ? sAvg('supplies') / 1.1 / ssMembers : 0;
+  const needOP = Math.max(0, p.targetIncome * MAN - ownerSalary);
+  const neededMembers = contribPerMember > 0 ? (fixedNet + needOP) / contribPerMember : Infinity;
+  let neededPrice = Infinity;
+  if (ssMembers > 0 && contribPerMember + suppliesPerMember > 0) neededPrice = price11 * ((fixedNet + needOP) / ssMembers + suppliesPerMember) / (contribPerMember + suppliesPerMember);
+  const maxRentGross = (ssOp + (rent + mgmt) / 1.1 - needOP) * 1.1;
+  // 주간 자리 요약은 공사 기간과 무관하게 '시작 인원' 기준으로 센다
+  const t0 = Math.min(MAX_TRAINERS, Math.max(0, Math.round(p.trainersInitial)));
+  let wkLanes = 0, wkHours = 0, wkOwner = 0, wkPeople = 0;
+  cells.forEach(c => { let lanes = c.ownerOn ? 1 : 0; for (let k = 0; k < t0; k++) lanes += c.tOn[k] ? 1 : 0; wkLanes += lanes; if (lanes > 0) wkHours += 1; wkOwner += c.ownerOn ? 1 : 0; wkPeople += Math.min(lanes * D.groupAvg, spaceCap); });
+  const weekly = { hours: wkHours, lanes: wkLanes, ownerLanes: wkOwner, peopleCap: wkPeople, spaceCap, groupAvg: D.groupAvg, openDays: openDaysPerWeek };
+  const shockIdx = p.shockOn ? p.shockMonth - 1 : -1;
+  const postShock = shockIdx >= 0 ? rows.slice(shockIdx) : [];
+  const shock = shockIdx >= 0 && rows[shockIdx] ? { churn: rows[shockIdx].shockChurn, refund: rows[shockIdx].shockRefundAmt, minCashAfter: Math.min(...postShock.map(r => r.cash)), minTakeableAfter: Math.min(...postShock.map(r => r.takeable)), opDrop: (rows[shockIdx + 1] ? rows[shockIdx + 1].op : 0) - (rows[shockIdx - 1] ? rows[shockIdx - 1].op : rows[0].op) } : null;
+  const calib = { lessonsModel: rows[0].ownerLessons + rows[0].trainerLessons, ownerLessonsModel: rows[0].ownerLessons, paymentsModel: rows[0].payments, membersStart, cashStart };
+  return {
+    rows, cells, bepIdx, paybackIdx, minCash, minCashIdx, cumOP, avgUtil, lostTotal, maxUnearned: Math.max(...rows.map(r => r.unearned)),
+    rent, mgmt, rentTotal: rent + mgmt, enrollPayBase, perSessionPay, monthlyMS, offShare, invest0, moveRefund, derive: D, weekly, price11, now, shock, calib, fixedCashMonthly,
+    steady: { members: ssMembers, op: ssOp, cf: sAvg('cf'), util: sAvg('util'), pressure: sAvg('pressure'), utilH: sAvg('utilH'), ownerLessons: sAvg('ownerLessons'), trainerLessons: sAvg('trainerLessons'), lessonCap: sAvg('lessonCap'), revenueNet: sAvg('revenueNet'), unearned: sAvg('unearned'), cash: sAvg('cash'), reserve: sAvg('reserve'), takeable: sAvg('takeable'), trainerShare: ssTrainerShare, trainersActive: sAvg('trainersActive'), payments: sAvg('payments') },
+    channels: {
+      org: { cost: 0, leads: cAvg(r => r.leads.org), enroll: cAvg(r => r.enroll.org) },
+      ref: { cost: cAvg(r => r.referrerCost) + cAvg(r => r.enroll.ref) * enrollPayBase * (p.refOn ? p.refereeDisc / 100 : 0), leads: cAvg(r => r.leads.ref), enroll: cAvg(r => r.enroll.ref) },
+      trial: { cost: cAvg(r => r.leads.trial) * perSessionPay * ssTrainerShare * commission, leads: cAvg(r => r.leads.trial), enroll: cAvg(r => r.enroll.trial) },
+    },
+    reverse: { neededMembers, neededPrice, maxRentGross, maxRentPerPyeong: loc.area > 0 ? (maxRentGross - mgmt) / loc.area : 0, contribPerMember, fixedNet, needOP },
+  };
+}
+// ENGINE_END
+// ============================================================
+
+// ---------------- 상태 / 저장 ----------------
+const STORE_KEY = 'ptshop_sim_v2_local';
+let P = defaultParams();
+let selDay = 0, memoItem = '전체', LAST = null;
+let DB = null, USER = null, KEY = null, MYID = null, saveTimer = null, suppressRemote = false, READONLY = false;
+const $ = q => document.querySelector(q), $$ = q => Array.from(document.querySelectorAll(q));
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800); }
+function mergeParams(d, s) {
+  const p = Object.assign(defaultParams(), s || {});
+  p.current = Object.assign({}, DEFAULT_LOC.current, (s && s.current) || {});
+  p.move = Object.assign({}, DEFAULT_LOC.move, (s && s.move) || {});
+  if (!Array.isArray(p.days) || p.days.length !== 7) p.days = DAYS.map((_, i) => defaultDay(i));
+  p.days = p.days.map((day, i) => { const def = defaultDay(i); const x = Object.assign(def, day || {}); if (!Array.isArray(x.owner) || x.owner.length !== 24) x.owner = def.owner; if (!Array.isArray(x.t) || x.t.length !== 2) x.t = def.t; if (!Array.isArray(x.demand) || x.demand.length !== 24) x.demand = def.demand; return x; });
+  if (!Array.isArray(p.packs) || !p.packs.length) p.packs = DEFAULT_PACKS.map(x => Object.assign({}, x));
+  if (!Array.isArray(p.cohorts) || !p.cohorts.length) p.cohorts = DEFAULT_COHORTS.map(x => Object.assign({}, x));
+  p.status = Object.assign({}, DEFAULT_STATUS, (s && s.status) || {});
+  const bb = JSON.parse(JSON.stringify(BANDS)); ['A', 'B', 'C'].forEach(k => Object.assign(bb[k], (s && s.bands && s.bands[k]) || {})); p.bands = bb;
+  return p;
+}
+
+// --- 암호화 (비밀번호 → 키, AES-GCM) ---
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = { enc: u8 => btoa(String.fromCharCode(...u8)), dec: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)) };
+async function deriveKey(pw, saltB64) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64.dec(saltB64), iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function encryptJSON(obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, KEY, enc.encode(JSON.stringify(obj)))); const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return b64.enc(out); }
+async function decryptJSON(blob) { const raw = b64.dec(blob); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, KEY, raw.slice(12)); return JSON.parse(dec.decode(pt)); }
+
+// --- 저장소 연결: 세 가지 모드 ---
+// artifact = claude.ai 안에서 열었을 때(공유 db) / github = GitHub Pages 배포본(window.GYM360_GH 설정이 있을 때) / local = 그 외(이 기기에만)
+const GH = (window.GYM360_GH && window.GYM360_GH.token) ? window.GYM360_GH : null;
+let MODE = 'local', ghStateSha = null;
+const ghHeaders = () => ({ Authorization: 'Bearer ' + GH.token, Accept: 'application/vnd.github+json' });
+const ghUrl = path => 'https://api.github.com/repos/' + GH.owner + '/' + GH.repo + '/contents/' + path;
+const ghRef = () => GH.branch ? '?ref=' + encodeURIComponent(GH.branch) : '';
+const utf8b64 = { enc: str => b64.enc(enc.encode(str)), dec: str => dec.decode(b64.dec(str.replace(/\s/g, ''))) };
+async function ghGet(path) { const r = await fetch(ghUrl(path) + ghRef(), { headers: ghHeaders(), cache: 'no-store' }); if (r.status === 404) return null; if (!r.ok) throw Object.assign(new Error('GitHub ' + r.status), { code: 'gh_' + r.status }); const j = await r.json(); return { data: JSON.parse(utf8b64.dec(j.content)), sha: j.sha }; }
+async function ghPut(path, obj, sha, msg) { const body = { message: msg || ('gym360: ' + path), content: utf8b64.enc(JSON.stringify(obj)) }; if (GH.branch) body.branch = GH.branch; if (sha) body.sha = sha; const r = await fetch(ghUrl(path), { method: 'PUT', headers: Object.assign(ghHeaders(), { 'Content-Type': 'application/json' }), body: JSON.stringify(body) }); if (r.status === 409 || r.status === 422) throw Object.assign(new Error('conflict'), { code: 'conflict' }); if (!r.ok) throw Object.assign(new Error('GitHub ' + r.status), { code: 'gh_' + r.status }); const j = await r.json(); return j.content.sha; }
+async function ghList(dir) { try { const r = await fetch(ghUrl(dir) + ghRef(), { headers: ghHeaders(), cache: 'no-store' }); if (!r.ok) return []; const j = await r.json(); return Array.isArray(j) ? j : []; } catch (e) { return []; } }
+
+async function connect() {
+  try {
+    if (window.claude && window.claude.use) {
+      DB = await claude.use('db'); USER = await claude.use('user');
+      if (USER) { MYID = await USER.id(); const cw = await USER.can('data.write'); READONLY = cw === false; }
+      if (DB) MODE = 'artifact';
+    }
+  } catch (e) { DB = null; }
+  if (MODE !== 'artifact' && GH) {
+    MODE = 'github';
+    try { MYID = localStorage.getItem('gym360_me') || ('u_' + Math.random().toString(36).slice(2, 10)); localStorage.setItem('gym360_me', MYID); } catch (e) { MYID = 'u_' + Date.now(); }
+  }
+}
+// 저장소 공통 동작. 모드마다 구현만 다르다.
+const store = {
+  async getMeta() { if (MODE === 'artifact') { const s = await DB.doc('meta/crypto').get(); return s.exists ? s.data() : null; } if (MODE === 'github') { const r = await ghGet('meta.json'); return r ? r.data : null; } return null; },
+  async setMeta(meta) { if (MODE === 'artifact') return DB.doc('meta/crypto').set(meta); if (MODE === 'github') return ghPut('meta.json', meta, null, 'gym360: 비밀번호 설정'); },
+  async getState() { if (MODE === 'artifact') { const s = await DB.doc('state/shared').get(); return s.exists ? s.data() : null; } if (MODE === 'github') { const r = await ghGet('state.json'); if (r) ghStateSha = r.sha; return r ? r.data : null; } return null; },
+  async setState(doc) {
+    if (MODE === 'artifact') return DB.doc('state/shared').set(doc);
+    if (MODE === 'github') {
+      try { ghStateSha = await ghPut('state.json', doc, ghStateSha, 'gym360: 숫자 저장'); }
+      catch (e) {
+        if (e.code !== 'conflict') throw e;
+        const r = await ghGet('state.json'); if (!r) throw e; ghStateSha = r.sha;
+        if (r.data.by && r.data.by !== MYID) { P = mergeParams(null, await decryptJSON(r.data.blob)); buildAll(); toast('상대가 먼저 저장해서 그 숫자로 맞췄습니다. 방금 바꾼 것을 다시 적용해 주세요.'); return; }
+        ghStateSha = await ghPut('state.json', doc, ghStateSha, 'gym360: 숫자 저장');
+      }
+    }
+  },
+  async addMemo(memo) { if (MODE === 'artifact') return DB.collection('memos').add(memo); if (MODE === 'github') return ghPut('memos/' + memo.ts + '-' + Math.random().toString(36).slice(2, 7) + '.json', memo, null, 'gym360: 메모 ' + (memo.item || '')); },
+  async listMemos() {
+    if (MODE !== 'github') return [];
+    const files = (await ghList('memos')).filter(f => f.name.endsWith('.json')).sort((a, b) => b.name.localeCompare(a.name)).slice(0, 40);
+    const out = []; for (const f of files) { try { const r = await ghGet('memos/' + f.name); if (r) out.push(Object.assign({ id: f.name }, r.data)); } catch (e) {} } return out;
+  },
+  async getApply() { if (MODE === 'artifact') { const s = await DB.doc('meta/apply').get(); return s.exists ? s.data() : null; } if (MODE === 'github') { const r = await ghGet('apply.json'); return r ? r.data : null; } return null; },
+};
+function setSaveState(cls, text) { const el = $('#saveState'); el.className = 'save-state ' + cls; $('#saveText').textContent = text; }
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    if (MODE === 'artifact' && READONLY) { setSaveState('offline', '보기 전용: 이 링크로는 바꾼 숫자가 저장되지 않습니다'); return; }
+    if ((MODE === 'artifact' || MODE === 'github') && KEY) {
+      try { setSaveState('saving', '저장 중'); const blob = await encryptJSON(P); suppressRemote = true; await store.setState({ blob, updatedAt: Date.now(), by: MYID || '' }); setSaveState('', '저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + ' · 상대도 같은 화면'); setTimeout(() => { suppressRemote = false; }, 1500); }
+      catch (e) { if (MODE === 'artifact' && e && e.code === 'invalid_argument') { READONLY = true; setSaveState('offline', '보기 전용: 저장 권한이 없습니다. 대표가 이메일로 편집자 초대를 해야 저장됩니다'); } else setSaveState('offline', '저장 실패: ' + (e && (e.code || e.message) || '')); }
+    } else {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(P)); setSaveState('offline', '이 기기에만 저장됨'); } catch (e) { setSaveState('offline', '저장 안 됨'); }
+    }
+  }, 700);
+}
+function change() { scheduleSave(); recompute(); }
+
+// --- 비밀번호 문 ---
+async function gateInit() {
+  await connect();
+  const foot = $('#gateFoot');
+  if (MODE === 'local') {
+    try { const raw = localStorage.getItem(STORE_KEY); if (raw) P = mergeParams(null, JSON.parse(raw)); } catch (e) {}
+    const STATIC = window.GYM360_STATIC && window.GYM360_STATIC.verifier ? window.GYM360_STATIC : null;
+    if (STATIC) {
+      // 정적 배포(GitHub Pages 등): 서버 없이 비밀번호만 건다. 숫자는 이 기기에 저장된다.
+      $('#gateMsg').textContent = '비밀번호를 넣으면 열립니다. 바꾼 숫자는 지금 쓰는 기기에 저장됩니다.';
+      foot.textContent = '';
+      const tryStatic = async () => {
+        const pw = $('#gatePw').value; const err = $('#gateErr'); err.textContent = '';
+        if (!pw) { err.textContent = '비밀번호를 넣어 주세요.'; return; }
+        try { KEY = await deriveKey(pw, STATIC.salt); await decryptJSON(STATIC.verifier); } catch (e) { KEY = null; err.textContent = '비밀번호가 맞지 않습니다.'; return; }
+        if ($('#gateRemember').checked) { try { localStorage.setItem('ptshop_pw_hint', pw); } catch (e) {} }
+        $('#gate').hidden = true; setSaveState('offline', '이 기기에 저장됨 · 상대와 숫자를 맞추려면 8번 "숫자 전체 복사"로 주고받기'); buildAll();
+      };
+      $('#gateGo').addEventListener('click', tryStatic);
+      $('#gatePw').addEventListener('keydown', e => { if (e.key === 'Enter') tryStatic(); });
+      try { const saved = localStorage.getItem('ptshop_pw_hint'); if (saved) { $('#gatePw').value = saved; tryStatic(); } } catch (e) {}
+      return;
+    }
+    const inViewer = !!(window.claude && window.claude.use);
+    if (inViewer) {
+      $('#gateMsg').textContent = '대표가 저장한 숫자를 보려면 claude.ai에 로그인해야 합니다(무료 계정이면 됩니다). 로그인 없이 보면 기본값만 나오고 저장도 되지 않습니다.';
+      $('#gatePw').hidden = true; $('#gateRemember').parentElement.hidden = true;
+      $('#gateGo').textContent = '로그인 없이 둘러보기 (기본값, 저장 안 됨)';
+      $('#gateGo').addEventListener('click', () => { $('#gate').hidden = true; setSaveState('offline', '로그인 안 됨 · 기본값 · 이 기기에만 저장'); buildAll(); });
+      foot.textContent = '로그인한 뒤 같은 주소를 다시 열면 비밀번호 창이 나옵니다.';
+      return;
+    }
+    foot.textContent = '온라인 저장소에 연결되지 않아 이 기기에만 저장됩니다.';
+    $('#gate').hidden = true; setSaveState('offline', '이 기기에만 저장됨'); buildAll(); return;
+  }
+  let meta = null;
+  try { meta = await store.getMeta(); } catch (e) { foot.textContent = '저장소에 연결하지 못했습니다: ' + (e && (e.code || e.message) || e); }
+  if (!meta) {
+    const mayInit = MODE === 'github' ? true : (USER ? (await USER.isOwner()) || (await USER.canEdit()) : false);
+    if (mayInit) { $('#gateMsg').textContent = '처음입니다. 우리 둘만 쓸 비밀번호를 정하세요. 잊으면 되찾을 방법이 없으니 기억할 수 있는 것으로.'; $('#gateConfirmWrap').hidden = false; }
+    else { $('#gateMsg').textContent = '대표가 아직 비밀번호를 정하지 않았습니다. 정한 뒤에 다시 열어 주세요.'; $('#gateGo').disabled = true; return; }
+  }
+  const tryOpen = async () => {
+    const pw = $('#gatePw').value; const err = $('#gateErr'); err.textContent = '';
+    if (!pw) { err.textContent = '비밀번호를 넣어 주세요.'; return; }
+    try {
+      if (!meta) {
+        if (pw.length < 4) { err.textContent = '4자 이상으로.'; return; }
+        if (pw !== $('#gatePw2').value) { err.textContent = '두 번 입력한 비밀번호가 다릅니다.'; return; }
+        const salt = b64.enc(crypto.getRandomValues(new Uint8Array(16)));
+        KEY = await deriveKey(pw, salt);
+        const verifier = await encryptJSON({ ok: true });
+        await store.setMeta({ salt, verifier, createdAt: Date.now() });
+        meta = { salt, verifier };
+      } else {
+        KEY = await deriveKey(pw, meta.salt);
+        try { await decryptJSON(meta.verifier); } catch (e) { KEY = null; err.textContent = '비밀번호가 맞지 않습니다.'; return; }
+      }
+      if ($('#gateRemember').checked) { try { localStorage.setItem('ptshop_pw_hint', pw); } catch (e) {} }
+      $('#gate').hidden = true;
+      await loadShared();
+    } catch (e) { err.textContent = '열지 못했습니다: ' + (e && (e.code || e.message) || e); }
+  };
+  $('#gateGo').addEventListener('click', tryOpen);
+  $('#gatePw').addEventListener('keydown', e => { if (e.key === 'Enter') tryOpen(); });
+  try { const saved = localStorage.getItem('ptshop_pw_hint'); if (saved && meta) { $('#gatePw').value = saved; tryOpen(); } } catch (e) {}
+}
+async function loadShared() {
+  setSaveState('saving', '불러오는 중');
+  try { const d = await store.getState(); if (d && d.blob) P = mergeParams(null, await decryptJSON(d.blob)); }
+  catch (e) { toast('저장된 숫자를 읽지 못했습니다. 처음값으로 시작합니다.'); }
+  setSaveState(READONLY ? 'offline' : '', READONLY ? '보기 전용: 숫자는 볼 수 있지만 저장은 안 됩니다 (링크 공유 상태). 함께 고치려면 대표가 링크 공유를 끄고 이메일로 편집자 초대' : '온라인 저장 · 상대와 같은 화면');
+  buildAll();
+  const showApply = d => { if (d && d.at) $('#memoApplyNote').textContent = '마지막 반영: ' + new Date(d.at).toLocaleString('ko-KR') + (d.note ? ' · ' + d.note : ''); };
+  if (MODE === 'artifact') {
+    DB.doc('state/shared').onSnapshot(async snap => {
+      if (!snap.exists || suppressRemote || snap.metadata.hasPendingWrites) return;
+      const d = snap.data(); if (d.by && d.by === MYID) return;
+      try { P = mergeParams(null, await decryptJSON(d.blob)); buildAll(); toast('상대가 숫자를 바꿔서 화면을 새로 그렸습니다.'); } catch (e) {}
+    }, () => {});
+    DB.collection('memos').orderBy('ts', 'desc').limit(60).onSnapshot(snap => renderMemoItems(snap.docs.map(doc => Object.assign({ id: doc.id }, doc.data()))), () => {});
+    DB.doc('meta/apply').onSnapshot(snap => { if (snap.exists) showApply(snap.data()); }, () => {});
+  } else if (MODE === 'github') {
+    const refresh = async () => {
+      try { const r = await ghGet('state.json'); if (r && r.sha !== ghStateSha && !suppressRemote) { ghStateSha = r.sha; if (r.data.by !== MYID) { P = mergeParams(null, await decryptJSON(r.data.blob)); buildAll(); toast('상대가 숫자를 바꿔서 화면을 새로 그렸습니다.'); } } } catch (e) {}
+      try { renderMemoItems(await store.listMemos()); } catch (e) {}
+      try { showApply(await store.getApply()); } catch (e) {}
+    };
+    refresh(); setInterval(refresh, 30000);
+  }
+}
+
+// ---------------- 포맷 ----------------
+function fmt(n, dec = 0) { if (!isFinite(n)) return '∞'; return n.toLocaleString('ko-KR', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+function fmtMan(w, dec = 0) { return fmt(w / 10000, dec) + '만'; }
+function fmtMoney(w) { const a = Math.abs(w); if (a >= 1e8) return (w < 0 ? '-' : '') + fmt(a / 1e8, 2) + '억'; return fmtMan(w) + '원'; }
+function monthText(r, idx) { return idx < 0 ? '36개월 안에 못 함' : (idx + 1) + '개월째 (' + r.rows[idx].label + ')'; }
+
+// ---------------- 슬라이더 ----------------
+function sliderCard(s, scope, val) {
+  return '<div class="sl' + (s.need ? ' need' : '') + '" data-card="' + scope + ':' + s.id + '">' +
+    '<div class="lab"><span>' + s.label + (s.need ? ' <span class="chip warn" title="아직 우리 숫자가 아닌 가정값">우리 값 넣기</span>' : '') + '</span>' +
+    '<span class="vw"><input type="number" data-num="' + scope + ':' + s.id + '" min="' + s.min + '" max="' + s.max + '" step="' + s.step + '" value="' + val + '" aria-label="' + s.label + '"><span class="unit">' + s.unit + '</span></span></div>' +
+    '<input type="range" data-range="' + scope + ':' + s.id + '" min="' + s.min + '" max="' + s.max + '" step="' + s.step + '" value="' + val + '" aria-label="' + s.label + '">' +
+    (s.hint ? '<div class="hint">' + s.hint + '</div>' : '<div class="hint">&nbsp;</div>') +
+    '<button class="memo-btn" data-memo-item="' + s.label + '" title="이 항목에 대해 메모 남기기" aria-label="메모">📝</button></div>';
+}
+function getScoped(scope, id) { return scope === 'p' ? P[id] : P[scope][id]; }
+function setScoped(scope, id, v) { if (scope === 'p') P[id] = v; else P[scope][id] = v; }
+function fillGroup(elId, g) { const el = document.getElementById(elId); el.innerHTML = SPEC.filter(s => s.g === g).map(s => sliderCard(s, 'p', P[s.id])).join(''); }
+function bindSliders(root) {
+  root.querySelectorAll('input[data-range]').forEach(el => el.addEventListener('input', () => { const [sc, id] = el.dataset.range.split(':'); const v = +el.value; setScoped(sc, id, v); const n = root.querySelector('input[data-num="' + sc + ':' + id + '"]'); if (n) n.value = v; afterParam(sc, id); }));
+  root.querySelectorAll('input[data-num]').forEach(el => el.addEventListener('change', () => { const [sc, id] = el.dataset.num.split(':'); const v = +el.value; if (!isFinite(v)) return; setScoped(sc, id, v); const r = root.querySelector('input[data-range="' + sc + ':' + id + '"]'); if (r) r.value = Math.min(+r.max, Math.max(+r.min, v)); afterParam(sc, id); }));
+  root.querySelectorAll('[data-memo-item]').forEach(b => b.addEventListener('click', () => setMemoItem(b.dataset.memoItem)));
+}
+function afterParam(sc, id) {
+  if (sc === 'p' && ['conv', 'reenroll', 'freq'].includes(id)) { P.band = ''; markBand(); }
+  if (sc === 'p' && id === 'trainersInitial') { change(); buildSlotTable(); buildHoursTable(); return; }
+  change();
+}
+function syncSliderDOM() { $$('input[data-range]').forEach(el => { const [s, id] = el.dataset.range.split(':'); el.value = getScoped(s, id); }); $$('input[data-num]').forEach(el => { const [s, id] = el.dataset.num.split(':'); el.value = getScoped(s, id); }); }
+
+// ---------------- 위치 ----------------
+function buildLocs() {
+  const card = (scope, title, extra) => '<div class="loc" data-loc="' + scope + '"><h3><span>' + title + '</span><button class="btn small" data-pick="' + scope + '">이 위치로 계산</button></h3><div class="rent" id="rent_' + scope + '"></div><div class="sliders">' + LOC_SPEC.concat(extra).map(s => sliderCard(s, scope, P[scope][s.id])).join('') + '</div></div>';
+  $('#locs').innerHTML = card('current', '지금 가게', LOC_CUR) + card('move', '옮길 후보', LOC_MOVE);
+  $('#locCommon').innerHTML = SPEC.filter(s => s.g === 'locCommon').map(s => sliderCard(s, 'p', P[s.id])).join('');
+  $$('[data-pick]').forEach(b => b.addEventListener('click', () => { P.loc = b.dataset.pick; markToggles(); change(); }));
+}
+function renderLocs() {
+  const D = derive(P);
+  ['current', 'move'].forEach(scope => {
+    const L = P[scope]; const rent = L.area * L.rpp; const cap = Math.max(1, Math.floor(L.area / P.sqmPerPerson));
+    const trainers = 1 + P.trainersInitial; const perHour = Math.min(trainers * D.groupAvg, cap);
+    let html = '월세 <b>' + fmt(rent) + '만</b> + 관리비 ' + fmt(L.mgmt) + '만 = <b>' + fmt(rent + L.mgmt) + '만원/월</b><div style="font-size:11.5px;color:var(--muted);margin-top:2px">전용 ' + L.area + '평 × ' + L.rpp + '만 · 동시에 운동할 수 있는 최대 <b>' + cap + '명</b> · 대표+트레이너 ' + trainers + '명이면 한 시간에 최대 <b>' + fmt(perHour, 1) + '명</b></div>';
+    $('#rent_' + scope).innerHTML = html;
+    $('[data-loc="' + scope + '"]').classList.toggle('active', P.loc === scope);
+  });
+  // 평수를 줄이면 잃는 것
+  const c = P.current, m = P.move; const capC = Math.max(1, Math.floor(c.area / P.sqmPerPerson)), capM = Math.max(1, Math.floor(m.area / P.sqmPerPerson));
+  const trainers = 1 + P.trainersInitial; const hrC = Math.min(trainers * D.groupAvg, capC), hrM = Math.min(trainers * D.groupAvg, capM);
+  const diff = (m.area * m.rpp + m.mgmt) - (c.area * c.rpp + c.mgmt);
+  let loss = '';
+  if (m.area < c.area) {
+    loss = '<div class="loss"><b>' + c.area + '평 → ' + m.area + '평으로 줄이면</b> 동시에 운동할 수 있는 인원이 ' + capC + '명에서 ' + capM + '명으로 줄고, 한 시간에 받을 수 있는 손님은 ' + fmt(hrC, 1) + '명에서 ' + fmt(hrM, 1) + '명이 됩니다' + (hrM < trainers * D.groupAvg ? ' (트레이너가 남는데 자리가 모자람)' : '') + '. 월세는 한 달 ' + (diff >= 0 ? '+' : '') + fmt(diff) + '만. 재등록·가격 변화는 옮길 후보 카드 아래 두 칸에 넣으세요.</div>';
+  }
+  let lossEl = $('#lossBox'); if (!lossEl) { lossEl = document.createElement('div'); lossEl.id = 'lossBox'; $('#locs').after(lossEl); }
+  lossEl.innerHTML = loss;
+  $('#locEcho').textContent = '월세+관리비 ' + fmt(P.loc === 'move' ? m.area * m.rpp + m.mgmt : c.area * c.rpp + c.mgmt) + '만 · 옮기면 한 달 ' + (diff >= 0 ? '+' : '') + fmt(diff) + '만';
+}
+
+// ---------------- 영업시간 / 자리 표 ----------------
+function hourOptions(from, to, sel) { let h = ''; for (let x = from; x <= to; x++) h += '<option value="' + x + '"' + (x === sel ? ' selected' : '') + '>' + x + '시</option>'; return h; }
+function buildHoursTable() {
+  const T = $('#hoursTable');
+  let h = '<thead><tr><th>요일</th><th>영업</th><th>여는 시간</th><th>닫는 시간</th><th>대표 수업</th><th>트레이너1</th><th>트레이너2</th></tr></thead><tbody>';
+  P.days.forEach((d, i) => {
+    const cnt = arr => arr.filter((v, hh) => v && hh >= d.start && hh < d.end).length;
+    h += '<tr class="' + (i === selDay ? 'sel' : '') + '"><td><button class="daybtn" data-day="' + i + '">' + DAYS[i] + '</button></td>' +
+      '<td><button class="toggle ' + (d.open ? 'on' : '') + '" data-open="' + i + '" aria-label="' + DAYS[i] + '요일 영업"></button></td>' +
+      '<td><select data-start="' + i + '" ' + (d.open ? '' : 'disabled') + '>' + hourOptions(H0, H1 - 1, d.start) + '</select></td>' +
+      '<td><select data-end="' + i + '" ' + (d.open ? '' : 'disabled') + '>' + hourOptions(H0 + 1, H1, d.end) + '</select></td>' +
+      '<td class="cnt">' + (d.open ? cnt(d.owner) + '회' : '-') + '</td><td class="cnt">' + (d.open && P.trainersInitial >= 1 ? cnt(d.t[0]) + '회' : '-') + '</td><td class="cnt">' + (d.open && P.trainersInitial >= 2 ? cnt(d.t[1]) + '회' : '-') + '</td></tr>';
+  });
+  T.innerHTML = h + '</tbody>';
+  T.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => { selDay = +b.dataset.day; buildHoursTable(); buildSlotTable(); }));
+  T.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { const d = P.days[+b.dataset.open]; d.open = !d.open; buildHoursTable(); buildSlotTable(); change(); }));
+  T.querySelectorAll('[data-start]').forEach(s => s.addEventListener('change', () => { const d = P.days[+s.dataset.start]; d.start = +s.value; if (d.end <= d.start) d.end = d.start + 1; buildHoursTable(); buildSlotTable(); change(); }));
+  T.querySelectorAll('[data-end]').forEach(s => s.addEventListener('change', () => { const d = P.days[+s.dataset.end]; d.end = +s.value; if (d.end <= d.start) d.start = d.end - 1; buildHoursTable(); buildSlotTable(); change(); }));
+}
+function buildSlotTable() {
+  const d = P.days[selDay]; const T = $('#slotTable'); $('#selDayName').textContent = DAYS[selDay] + '요일';
+  if (!d.open) { T.innerHTML = '<tbody><tr><td style="padding:10px;color:var(--muted)">' + DAYS[selDay] + '요일은 쉬는 날입니다. 위 표에서 영업을 켜면 자리 표가 나옵니다.</td></tr></tbody>'; return; }
+  const hours = []; for (let h = d.start; h < d.end; h++) hours.push(h);
+  let html = '<thead><tr><th></th>' + hours.map(h => '<th>' + h + '시</th>').join('') + '</tr></thead><tbody>';
+  const cnt = arr => hours.filter(h => arr[h]).length;
+  html += '<tr><td class="rh" style="color:var(--owner)">대표 <span class="c">' + cnt(d.owner) + '회</span></td>' + hours.map(h => '<td class="cell ' + (d.owner[h] ? 'on-owner' : '') + '" data-o="' + h + '" tabindex="0">' + (d.owner[h] ? '●' : '') + '</td>').join('') + '</tr>';
+  for (let k = 0; k < MAX_TRAINERS; k++) { const active = k < P.trainersInitial; html += '<tr><td class="rh" style="color:var(--trainer)">트레이너' + (k + 1) + ' <span class="c">' + cnt(d.t[k]) + '회' + (active ? '' : ' · 자동 충원 때 쓰는 표') + '</span></td>' + hours.map(h => '<td class="cell ' + (d.t[k][h] ? 'on-trainer' : '') + (active ? '' : ' inactive') + '" data-t="' + k + ':' + h + '" tabindex="0">' + (d.t[k][h] ? '●' : '') + '</td>').join('') + '</tr>'; }
+  html += '<tr><td class="rh">손님 몰림</td>' + hours.map(h => '<td class="cell d' + d.demand[h] + '" data-d="' + h + '" tabindex="0">' + ({ L: '한산', M: '보통', H: '몰림' })[d.demand[h]] + '</td>').join('') + '</tr>';
+  T.innerHTML = html + '</tbody>';
+  const tog = (el, fn) => { el.addEventListener('click', fn); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } }); };
+  T.querySelectorAll('[data-o]').forEach(c => tog(c, () => { const h = +c.dataset.o; d.owner[h] = !d.owner[h]; buildSlotTable(); buildHoursTable(); change(); }));
+  T.querySelectorAll('[data-t]').forEach(c => tog(c, () => { const [k, h] = c.dataset.t.split(':').map(Number); d.t[k][h] = !d.t[k][h]; buildSlotTable(); buildHoursTable(); change(); }));
+  T.querySelectorAll('[data-d]').forEach(c => tog(c, () => { const h = +c.dataset.d; const o = ['L', 'M', 'H']; d.demand[h] = o[(o.indexOf(d.demand[h]) + 1) % 3]; buildSlotTable(); change(); }));
+}
+function copyDay(target) {
+  const src = P.days[selDay]; const idx = target === 'weekdays' ? [0, 1, 2, 3, 4] : target === 'weekend' ? [5, 6] : [0, 1, 2, 3, 4, 5, 6];
+  idx.forEach(i => { if (i === selDay) return; P.days[i] = JSON.parse(JSON.stringify(src)); });
+  buildHoursTable(); buildSlotTable(); change(); toast(DAYS[selDay] + '요일 설정을 복사했습니다.');
+}
+
+// ---------------- 패키지 표 ----------------
+function buildPackTable() {
+  const T = $('#packTable'); const D = derive(P);
+  let h = '<thead><tr><th>몇 회</th><th class="num">할인</th><th class="num">총액(1:1 기준)</th><th class="num">한 번 값</th><th class="num">사는 비중</th></tr></thead><tbody>';
+  P.packs.forEach((x, i) => { const total = P.price11 * x.size * (1 - x.disc / 100); h += '<tr><td><input type="number" data-pk="' + i + ':size" value="' + x.size + '" min="1" max="200" step="1"> 회</td><td class="num"><input type="number" data-pk="' + i + ':disc" value="' + x.disc + '" min="0" max="60" step="1"> %</td><td class="num">' + fmtMan(total) + '</td><td class="num">' + fmt(total / x.size) + '원</td><td class="num"><input type="number" data-pk="' + i + ':share" value="' + x.share + '" min="0" max="100" step="5"> %</td></tr>'; });
+  const shareSum = P.packs.reduce((a, x) => a + x.share, 0);
+  h += '<tr class="sum"><td>평균</td><td class="num">' + fmt(D.avgDisc * 100, 1) + '%</td><td class="num">' + fmtMan(P.price11 * D.avgSize * (1 - D.avgDisc)) + '</td><td class="num">' + fmt(P.price11 * (1 - D.avgDisc)) + '원</td><td class="num">' + (shareSum === 100 ? '100%' : '<span class="chip warn">' + shareSum + '% (100 기준으로 환산)</span>') + '</td></tr>';
+  h += '<tr><td colspan="5" style="color:var(--muted);font-size:11.5px;border:0">평균 패키지 ' + fmt(D.avgSize, 1) + '회 · 한 번 결제 평균 ' + fmtMan(P.price11 * D.avgSize * (1 - D.avgDisc)) + '원 (1:1 기준, 1:2·1:3을 섞으면 그만큼 낮아짐)</td></tr>';
+  T.innerHTML = h + '</tbody>';
+  T.querySelectorAll('[data-pk]').forEach(el => el.addEventListener('change', () => { const [i, k] = el.dataset.pk.split(':'); P.packs[+i][k] = +el.value; buildPackTable(); change(); }));
+}
+
+// ---------------- 지금 현황 ----------------
+function buildStatus() {
+  const T = $('#cohortTable');
+  let h = '<thead><tr><th>패키지</th><th class="num">회원 수</th><th class="num">평균 남은 수업</th><th class="num">남은 수업 합계</th></tr></thead><tbody>';
+  P.cohorts.forEach((c, i) => { h += '<tr><td><input type="number" data-co="' + i + ':size" value="' + c.size + '" min="1" max="200"> 회짜리</td><td class="num"><input type="number" data-co="' + i + ':n" value="' + c.n + '" min="0" max="500"> 명</td><td class="num"><input type="number" data-co="' + i + ':rem" value="' + c.rem + '" min="0" max="200" step="0.5"> 회</td><td class="num">' + fmt(c.n * c.rem) + '회</td></tr>'; });
+  const members = P.cohorts.reduce((a, c) => a + c.n, 0), poolS = P.cohorts.reduce((a, c) => a + c.n * c.rem, 0);
+  h += '<tr class="sum"><td>합계</td><td class="num">' + fmt(members) + '명</td><td class="num">' + (members ? fmt(poolS / members, 1) : '-') + '회</td><td class="num">' + fmt(poolS) + '회 (미리 받은 수업료 약 ' + fmtMan(poolS * (LAST ? LAST.perSessionPay : P.price11)) + ')</td></tr>';
+  T.innerHTML = h + '</tbody>';
+  T.querySelectorAll('[data-co]').forEach(el => el.addEventListener('change', () => { const [i, k] = el.dataset.co.split(':'); P.cohorts[+i][k] = +el.value; buildStatus(); change(); }));
+  const S = $('#statusSliders'); if (!S.dataset.built) { S.innerHTML = STATUS_SPEC.map(s => sliderCard(s, 'status', P.status[s.id])).join(''); S.dataset.built = '1'; bindSliders(S); }
+}
+function calibrate() {
+  const st = P.status; const members = P.cohorts.reduce((a, c) => a + c.n, 0); const D = derive(P); const msgs = [];
+  if (st.leads > 0) { P.conv = Math.round(Math.min(80, Math.max(10, 100 * st.enroll / st.leads))); msgs.push('상담→등록 ' + P.conv + '%'); }
+  if (st.finished > 0) { P.reenroll = Math.round(Math.min(95, Math.max(20, 100 * st.reenrolled / st.finished))); msgs.push('재등록 ' + P.reenroll + '%'); }
+  if (members > 0 && st.lessons > 0) { P.freq = Math.round(Math.min(4, Math.max(1, st.lessons * D.groupAvg / members / WEEKS)) * 2) / 2; msgs.push('주 ' + P.freq + '회'); }
+  P.organicLeads = Math.min(60, st.leads); msgs.push('상담 ' + P.organicLeads + '건/월');
+  P.band = ''; syncSliderDOM(); markBand(); change(); toast('가정을 맞췄습니다: ' + msgs.join(', '));
+}
+function renderCalib(r) {
+  const st = P.status; const c = r.calib;
+  const line = (name, model, real, unit) => real > 0 ? name + ' 모델 ' + fmt(model) + unit + ' / 실제 ' + fmt(real) + unit + (Math.abs(model - real) / real > 0.25 ? ' <span class="chip warn">차이 큼</span>' : ' <span class="chip good">비슷</span>') : '';
+  $('#calibNote').innerHTML = '첫 달 비교 → ' + [line('수업', c.lessonsModel, st.lessons, '회'), line('대표 수업', c.ownerLessonsModel, st.ownerLessons, '회'), line('결제', c.paymentsModel / 1e4, st.payments, '만')].filter(Boolean).join(' · ') + '<br>차이가 크면 2번 자리 표(주당 횟수)나 3번 패키지 구성이 실제와 다른 것입니다.';
+}
+
+// ---------------- 토글 / 밴드 ----------------
+const TOGGLE_STR = ['loc', 'empType', 'shockType', 'shockRefund'];
+function markToggles() {
+  $$('.seg[data-tg]').forEach(seg => { const k = seg.dataset.tg; seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(P[k]))); });
+  $('#optGroup').classList.toggle('off', !P.groupOn); $('#optOff').classList.toggle('off', !P.offpeakOn); $('#optRef').classList.toggle('off', !P.refOn); $('#optTrial').classList.toggle('off', !P.trialOn); $('#optShock').classList.toggle('off', !P.shockOn);
+  const dim = (id, on) => { const c = $('[data-card="p:' + id + '"]'); if (c) c.classList.toggle('dim', !on); };
+  dim('basePay', P.empType === 'employee'); dim('empCommission', P.empType === 'employee'); dim('insurance', P.empType === 'employee'); dim('commission', P.empType === 'freelance'); dim('hireTrigger', !!P.autoHire);
+  dim('shockRehire', P.shockType === 'trainer'); dim('shockPrevCut', !!P.shockPrevOn);
+}
+function bindToggles() { $$('.seg[data-tg] button').forEach(b => b.addEventListener('click', () => { const k = b.parentElement.dataset.tg; P[k] = TOGGLE_STR.includes(k) ? b.dataset.v : +b.dataset.v; markToggles(); if (k === 'groupOn') buildPackTable(); change(); })); }
+function applyBand(sc) { const b = P.bands[sc]; if (!b) return; P.band = sc; P.conv = b.conv; P.reenroll = b.reenroll; P.freq = b.freq; syncSliderDOM(); markBand(); change(); }
+function buildBands() {
+  $('#bands').innerHTML = ['A', 'B', 'C'].map(k => { const b = P.bands[k]; return '<button data-sc="' + k + '"><b>' + esc(b.name) + '</b><br><span style="font-size:11px;font-weight:400">등록 ' + b.conv + '% · 재등록 ' + b.reenroll + '% · 주 ' + b.freq + '회</span></button>'; }).join('');
+  $$('#bands button').forEach(b => b.addEventListener('click', () => applyBand(b.dataset.sc)));
+  const T = $('#bandTable');
+  T.innerHTML = '<thead><tr><th>경우</th><th>이름</th><th class="num">상담→등록</th><th class="num">재등록</th><th class="num">주당 횟수</th></tr></thead><tbody>' + ['A', 'B', 'C'].map(k => { const b = P.bands[k]; return '<tr><td>' + k + '</td><td><input type="text" data-bd="' + k + ':name" value="' + esc(b.name) + '" style="width:110px;border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:var(--surface)"></td><td class="num"><input type="number" data-bd="' + k + ':conv" value="' + b.conv + '" min="10" max="80"> %</td><td class="num"><input type="number" data-bd="' + k + ':reenroll" value="' + b.reenroll + '" min="20" max="95"> %</td><td class="num"><input type="number" data-bd="' + k + ':freq" value="' + b.freq + '" min="1" max="4" step="0.5"> 회</td></tr>'; }).join('') + '</tbody>';
+  T.querySelectorAll('[data-bd]').forEach(el => el.addEventListener('change', () => { const [k, f] = el.dataset.bd.split(':'); P.bands[k][f] = f === 'name' ? el.value.trim().slice(0, 12) || P.bands[k].name : +el.value; buildBands(); markBand(); if (P.band === k) applyBand(k); else change(); }));
+  markBand();
+}
+function markBand() { $$('#bands button').forEach(b => b.classList.toggle('on', b.dataset.sc === P.band)); }
+
+// ---------------- 메모 ----------------
+function setMemoItem(name) { memoItem = name || '전체'; $('#memoCtx').textContent = memoItem; $('#memoCol').classList.add('open'); $('#memoText').focus(); }
+async function saveMemo() {
+  const text = $('#memoText').value.trim(); if (!text) { toast('내용을 적어 주세요.'); return; }
+  if (MODE === 'artifact' && READONLY) { toast('이 링크로는 메모가 저장되지 않습니다. 대표가 이메일로 편집자 초대를 하면 됩니다.'); return; }
+  const memo = { ts: Date.now(), item: memoItem, by: MYID || '', status: 'new' };
+  if ((MODE === 'artifact' || MODE === 'github') && KEY) {
+    try { memo.blob = await encryptJSON({ text }); await store.addMemo(memo); toast('메모를 남겼습니다. 매시 정각에 읽습니다.'); if (MODE === 'github') renderMemoItems(await store.listMemos()); }
+    catch (e) { toast('메모 저장 실패: ' + (e && (e.code || e.message) || '')); return; }
+  } else { try { const arr = JSON.parse(localStorage.getItem('ptshop_memos_local') || '[]'); arr.unshift(Object.assign(memo, { text, id: String(memo.ts) })); localStorage.setItem('ptshop_memos_local', JSON.stringify(arr)); renderLocalMemos(); toast('이 기기에 메모를 저장했습니다(온라인 아님).'); } catch (e) {} }
+  $('#memoText').value = ''; setMemoItem('전체'); $('#memoCol').classList.remove('open');
+}
+async function renderMemoItems(raw) {
+  const items = [];
+  for (const d of raw) { let text = '(열 수 없음)', reply = ''; try { if (d.blob) text = (await decryptJSON(d.blob)).text; if (d.replyBlob) reply = (await decryptJSON(d.replyBlob)).text; } catch (e) {} items.push({ id: d.id, ts: d.ts, item: d.item, status: d.status, text, reply }); }
+  items.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  drawMemoList(items);
+}
+function renderLocalMemos() { try { drawMemoList(JSON.parse(localStorage.getItem('ptshop_memos_local') || '[]')); } catch (e) {} }
+function drawMemoList(items) {
+  const el = $('#memoList');
+  if (!items.length) { el.innerHTML = '<div class="memo-item" style="color:var(--muted)">아직 메모가 없습니다.</div>'; return; }
+  el.innerHTML = items.map(m => '<div class="memo-item"><div class="m"><span>' + new Date(m.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · ' + esc(m.item || '전체') + '</span><span class="chip ' + (m.status === 'applied' ? 'good' : m.status === 'replied' ? 'brand' : 'muted') + '">' + ({ new: '읽기 전', applied: '반영됨', replied: '답변' })[m.status] + '</span></div><div>' + esc(m.text) + '</div>' + (m.reply ? '<div class="reply">' + esc(m.reply) + '</div>' : '') + '</div>').join('');
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+
+// ---------------- 결과 ----------------
+function recompute() {
+  const r = simulate(P); LAST = r;
+  renderLocs(); renderTakeHome(r); renderHero(r); renderKPI(r); renderAlerts(r); renderCalib(r);
+  drawBars('#chartOP', r.rows.map(x => x.op / 1e4), { zero: true, color: 'var(--series-1)', neg: 'var(--series-2)', unit: '만' });
+  drawLine('#chartCash', r.rows.map(x => x.cash / 1e4), { zero: true, unit: '만' });
+  drawBars('#chartMembers', r.rows.map(x => x.members), { color: 'var(--series-1)', unit: '명', dec: 1 });
+  drawLessons(r);
+  drawHeat(r);
+  renderChannels(r); renderReverse(r); renderCompare();
+  $('#resLoc').textContent = P.loc === 'move' ? '옮길 후보 기준' : '지금 가게 기준';
+  $('#footNote').innerHTML = '계산 방식: 매출은 수업한 만큼만 잡고(부가세 10% 제외), 선결제 받은 돈은 "미리 받은 수업료"로 따로 둡니다. 환불은 남은 수업 값에서 위약금(전체의 10%까지)을 뺀 금액, 옮겨서 못 오는 손님은 전액 환불. 자리 수 = 시간대마다 min(수업 중인 사람 × 한 시간 평균 인원, 공간 최대 인원) × 주 4.33. 부가세는 1월과 7월에 납부. 세후 금액은 대략값. 기본값 출처와 가정 설명은 대표에게 전달한 출처표에 있습니다.';
+}
+function renderTakeHome(r) {
+  const s = r.steady, n = r.now;
+  const sustainable = (P.ownerSalary * 1e4 + Math.max(0, s.op)) * (1 - P.taxRate / 100);
+  const nowTake = n.takeable;
+  const minTake = Math.min(...r.rows.map(x => x.takeable));
+  const minIdx = r.rows.findIndex(x => x.takeable === minTake);
+  const shock = r.shock;
+  let html = '<div class="take"><div class="main"><div class="l">꾸준히 가져갈 수 있는 돈 (한 달, 세금 ' + P.taxRate + '% 뺀 뒤)</div><div class="v">' + fmtMoney(sustainable) + '</div>' +
+    '<div class="s">월급 ' + fmt(P.ownerSalary) + '만 + 수업한 만큼 계산한 남는 돈 ' + fmtMoney(Math.max(0, s.op)) + ' (13~24개월째 평균). 미리 받은 돈이 아니라 수업한 만큼 번 돈 기준이라, 이보다 많이 가져가면 나중에 환불이나 월세에서 구멍이 납니다.</div></div>' +
+    '<div class="side">' +
+    '<div class="kpi ' + (nowTake >= 0 ? 'good' : 'bad') + '"><div class="l">지금 당장 통장에서 꺼내도 되는 돈</div><div class="v">' + fmtMoney(nowTake) + '</div><div class="s">통장 ' + fmtMoney(n.cash) + ' − 비상금 ' + fmtMoney(n.reserve) + ' (환불 대비 ' + P.reserveRefundPct + '% + 고정비 ' + P.reserveMonths + '개월)</div></div>' +
+    '<div class="kpi ' + (minTake >= 0 ? 'good' : 'warn') + '"><div class="l">36개월 중 가장 빠듯할 때</div><div class="v">' + fmtMoney(minTake) + '</div><div class="s">' + (minIdx >= 0 ? r.rows[minIdx].label : '') + ' · 마이너스면 그때 대표 월급을 줄이거나 돈을 넣어야 함</div></div>' +
+    (shock ? '<div class="kpi ' + (shock.minCashAfter >= 0 ? 'warn' : 'bad') + '"><div class="l">충격 뒤 통장 최저</div><div class="v">' + fmtMoney(shock.minCashAfter) + '</div><div class="s">' + P.shockMonth + '개월째 ' + fmt(shock.churn, 1) + '명 이탈 · 환불 ' + fmtMoney(shock.refund) + ' · 다음 달 남는 돈 ' + fmtMoney(shock.opDrop) + ' 변화</div></div>' : '') +
+    '</div></div>';
+  $('#takeHome').innerHTML = html;
+}
+function renderHero(r) {
+  const w = r.weekly; const s = r.steady;
+  $('#hero').innerHTML =
+    '<div class="big"><div class="l">일주일에 만드는 수업 자리</div><div class="v">' + fmt(w.lanes) + '개</div><div class="s">' + w.openDays + '일 영업 · 문 여는 시간 중 수업 가능한 ' + w.hours + '시간 · 그중 대표 ' + w.ownerLanes + '개 · 한 자리 평균 ' + fmt(w.groupAvg, 2) + '명 → 한 주 최대 손님 ' + fmt(w.peopleCap) + '명분</div></div>' +
+    '<div class="big"><div class="l">그 자리가 실제로 차는 비율 (13~24개월째)</div><div class="v">' + fmt(s.util * 100) + '%</div><div class="s">손님 많은 시간대는 ' + fmt(s.utilH * 100) + '% · 자리를 원하는 사람 기준 ' + fmt(s.pressure * 100) + '% · 한 달 수업 ' + fmt(s.ownerLessons + s.trainerLessons) + '회 / 최대 ' + fmt(s.lessonCap) + '회</div></div>';
+}
+function renderKPI(r) {
+  const s = r.steady; const need = -r.minCash;
+  const ownerDay = s.ownerLessons / (r.weekly.openDays * WEEKS);
+  const takeHome = (P.ownerSalary * 1e4 + Math.max(0, s.op)) * (1 - P.taxRate / 100);
+  const cards = [
+    { c: r.bepIdx < 0 ? 'bad' : (r.bepIdx <= 6 ? 'good' : 'warn'), l: '달마다 남는 돈이 0 이상이 되는 때', v: r.bepIdx < 0 ? '못 함' : (r.bepIdx + 1) + '개월째', s: r.bepIdx < 0 ? '36개월 안에 흑자 전환 없음' : r.rows[r.bepIdx].label + '부터 3개월 연속' },
+    { c: need > 0 ? 'warn' : 'good', l: '통장이 가장 낮아질 때 필요한 돈', v: fmtMoney(need > 0 ? need : 0), s: need > 0 ? r.rows[r.minCashIdx].label + ' 바닥 · 회복 ' + (r.paybackIdx < 0 ? '못 함' : (r.paybackIdx + 1) + '개월째') : '통장이 마이너스가 되는 달이 없음' },
+    { c: r.cumOP >= 0 ? 'good' : 'bad', l: '3년 동안 남는 돈 (세전, 투자비 반영)', v: fmtMoney(r.cumOP), s: '13~24개월째 한 달 평균 ' + fmtMoney(s.op) + ' · 한 달 매출 ' + fmtMoney(s.revenueNet) },
+    { c: 'brand', l: '다니는 손님 (13~24개월째)', v: fmt(s.members, 1) + '명', s: '자리가 없어 못 받은 손님 36개월 합계 ' + fmt(r.lostTotal, 1) + '명 · 한 명당 월 ' + fmt(r.monthlyMS, 1) + '회' },
+    { c: 'brand', l: '대표가 직접 하는 수업', v: fmt(ownerDay, 1) + '회/일', s: '한 달 ' + fmt(s.ownerLessons) + '회 · 전체 수업의 ' + fmt((1 - s.trainerShare) * 100) + '% · 트레이너 ' + fmt(s.trainersActive, 1) + '명' },
+    { c: s.unearned > Math.max(0, s.cash) ? 'bad' : 'warn', l: '미리 받았지만 아직 안 한 수업 값', v: fmtMoney(s.unearned), s: '손님이 다 환불해 달라면 줘야 하는 돈 · 같은 때 통장 ' + fmtMoney(s.cash) },
+    { c: 'good', l: '대표가 가져가는 돈 (세금 대략 뺀 뒤)', v: fmtMoney(takeHome) + '/월', s: '월급 ' + fmt(P.ownerSalary) + '만 + 남는 돈 ' + fmtMoney(Math.max(0, s.op)) + ' 에서 ' + P.taxRate + '% 뺀 값' },
+    { c: 'brand', l: '한 번 결제 평균', v: fmtMan(r.enrollPayBase) + '원', s: '평균 ' + fmt(r.derive.avgSize, 1) + '회 × 한 번 ' + fmt(r.perSessionPay) + '원' + (P.offpeakOn ? ' · 한산 할인 반영' : '') },
+  ];
+  $('#kpis').innerHTML = cards.map(c => '<div class="kpi ' + c.c + '"><div class="l">' + c.l + '</div><div class="v">' + c.v + '</div><div class="s">' + c.s + '</div></div>').join('');
+}
+function renderAlerts(r) {
+  const s = r.steady, out = []; const r12 = r.rows[11];
+  const over = r12.demandByCell.reduce((a, d, i) => a + Math.max(0, d - r12.capByCell[i]), 0);
+  if (over > 0.5) out.push(['bad', '손님이 원하는 시간에 자리가 모자랍니다. 12개월째 한 달 ' + fmt(over) + '회분이 원하는 시간에 못 들어가고, 그중 ' + P.flexShift + '%만 다른 시간으로 옮깁니다. 대표나 트레이너의 저녁 자리를 늘리거나, 한산한 시간 할인을 켜 보세요.']);
+  if (r.lostTotal > 1) out.push(['warn', '자리가 꽉 차서 36개월 동안 손님 ' + fmt(r.lostTotal, 1) + '명을 못 받았습니다. 매출을 막는 건 손님이 아니라 자리입니다.']);
+  if (r.weekly.peopleCap < r.weekly.lanes * r.weekly.groupAvg - 0.5) out.push(['warn', '공간이 좁아 트레이너가 있어도 손님을 다 못 넣는 시간이 있습니다. 동시에 운동할 수 있는 인원이 ' + r.weekly.spaceCap + '명으로 묶여 있습니다.']);
+  if (s.unearned > Math.max(0, s.cash)) out.push(['bad', '미리 받은 수업료(' + fmtMoney(s.unearned) + ')가 통장(' + fmtMoney(s.cash) + ')보다 큽니다. 환불 요청이 한꺼번에 오면 못 돌려줍니다.']);
+  if (P.ownerSalary === 0) out.push(['warn', '대표 월급이 0원입니다. 실제보다 좋아 보입니다.']);
+  if (!P.autoHire && s.pressure > P.hireTrigger / 100) out.push(['warn', '자리를 원하는 사람이 자리의 ' + fmt(s.pressure * 100) + '%인데 자동 충원이 꺼져 있습니다.']);
+  if (P.loc === 'move' && r.invest0 > 0) out.push(['warn', '옮기는 데 처음에 ' + fmtMoney(r.invest0) + '이 들고(보증금 포함), 못 오게 되는 손님 환불 ' + fmtMoney(r.moveRefund) + '이 같이 나갑니다.']);
+  if (r.shock) out.push([r.shock.minCashAfter < 0 ? 'bad' : 'warn', (P.shockType === 'trainer' ? '트레이너 퇴사' : '외부 충격') + '로 ' + P.shockMonth + '개월째 ' + fmt(r.shock.churn, 1) + '명이 나가고 ' + fmtMoney(r.shock.refund) + '을 돌려줍니다. ' + (r.shock.minCashAfter < 0 ? '그 뒤 통장이 ' + fmtMoney(r.shock.minCashAfter) + '까지 내려가 버티지 못합니다. 비상금 규칙을 올리거나 방지책을 켜 보세요.' : '통장 최저 ' + fmtMoney(r.shock.minCashAfter) + '으로 버팁니다.') + (P.shockPrevOn ? ' (방지책 반영: 이탈 ' + P.shockPrevCut + '% 감소)' : '')]);
+  if (!P.shockOn && P.status.trainerMemberShare >= 60) out.push(['warn', '회원의 ' + P.status.trainerMemberShare + '%를 트레이너가 맡고 있습니다. 5번에서 충격 시나리오를 켜서 한 명이 그만둘 때를 미리 보세요.']);
+  if (!out.length) out.push(['ok', '자리 부족, 환불 위험, 대표 월급 누락 모두 걸리는 것이 없습니다.']);
+  $('#alerts').innerHTML = out.map(a => '<div class="alert ' + a[0] + '">' + a[1] + '</div>').join('');
+}
+
+// ---------------- 차트 (한 축, 가는 막대, 툴팁) ----------------
+function scaleOf(vals, zero) { let mn = Math.min(...vals), mx = Math.max(...vals); if (zero) { mn = Math.min(0, mn); mx = Math.max(0, mx); } const span = (mx - mn) || 1; return { mn: mn - span * 0.06, mx: mx + span * 0.1 }; }
+function axisY(s, H, padT, padB, W, padL, padR, fmtFn) { const ih = H - padT - padB; let out = ''; for (let i = 0; i <= 4; i++) { const v = s.mn + (s.mx - s.mn) * i / 4; const y = padT + ih * (1 - i / 4); out += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="var(--line)" stroke-width="0.6"/><text x="' + (padL - 6) + '" y="' + (y + 3.5).toFixed(1) + '" font-size="9.5" fill="var(--muted)" text-anchor="end">' + fmtFn(v) + '</text>'; } return out; }
+function monthTicks(rows, W, padL, padR, H) { const n = rows.length, step = (W - padL - padR) / n; let s = ''; rows.forEach((x, i) => { if (i % 6 === 0 || i === n - 1) s += '<text x="' + (padL + step * i + step / 2).toFixed(1) + '" y="' + (H - 5) + '" font-size="9.5" fill="var(--muted)" text-anchor="middle">' + x.label + '</text>'; }); return s; }
+function drawBars(sel, vals, o) {
+  const svg = $(sel); const W = +svg.viewBox.baseVal.width, H = +svg.viewBox.baseVal.height; const padL = 44, padR = 8, padT = 10, padB = 20; const iw = W - padL - padR, ih = H - padT - padB;
+  const sc = scaleOf(vals, o.zero); const y = v => padT + ih * (1 - (v - sc.mn) / (sc.mx - sc.mn)); const step = iw / vals.length, bw = Math.max(2, step * 0.6);
+  let s = axisY(sc, H, padT, padB, W, padL, padR, v => fmt(v));
+  if (o.zero) s += '<line x1="' + padL + '" y1="' + y(0).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y(0).toFixed(1) + '" stroke="var(--bad)" stroke-width="1" stroke-dasharray="3 3"/>';
+  vals.forEach((v, i) => { const top = y(Math.max(0, v)), h = Math.max(0.5, Math.abs(y(v) - y(o.zero ? 0 : sc.mn))); s += '<rect x="' + (padL + step * i + (step - bw) / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + (v < 0 ? o.neg || o.color : o.color) + '"><title>' + LAST.rows[i].label + ': ' + fmt(v, o.dec || 0) + o.unit + '</title></rect>'; });
+  s += monthTicks(LAST.rows, W, padL, padR, H);
+  svg.innerHTML = s;
+}
+function drawLine(sel, vals, o) {
+  const svg = $(sel); const W = +svg.viewBox.baseVal.width, H = +svg.viewBox.baseVal.height; const padL = 44, padR = 8, padT = 10, padB = 20; const iw = W - padL - padR, ih = H - padT - padB;
+  const sc = scaleOf(vals, o.zero); const y = v => padT + ih * (1 - (v - sc.mn) / (sc.mx - sc.mn)); const step = iw / vals.length;
+  let s = axisY(sc, H, padT, padB, W, padL, padR, v => fmt(v));
+  if (o.zero) s += '<line x1="' + padL + '" y1="' + y(0).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y(0).toFixed(1) + '" stroke="var(--bad)" stroke-width="1" stroke-dasharray="3 3"/>';
+  const pts = vals.map((v, i) => (padL + step * i + step / 2).toFixed(1) + ',' + y(v).toFixed(1));
+  s += '<polyline fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" points="' + pts.join(' ') + '"/>';
+  const mi = vals.indexOf(Math.min(...vals)); s += '<circle cx="' + pts[mi].split(',')[0] + '" cy="' + pts[mi].split(',')[1] + '" r="4" fill="var(--bad)"><title>가장 낮은 때 ' + LAST.rows[mi].label + ': ' + fmt(vals[mi]) + o.unit + '</title></circle>';
+  vals.forEach((v, i) => { s += '<rect x="' + (padL + step * i).toFixed(1) + '" y="' + padT + '" width="' + step.toFixed(1) + '" height="' + ih + '" fill="transparent"><title>' + LAST.rows[i].label + ': ' + fmt(v) + o.unit + '</title></rect>'; });
+  s += monthTicks(LAST.rows, W, padL, padR, H);
+  svg.innerHTML = s;
+}
+function drawLessons(r) {
+  const svg = $('#chartLessons'); const W = 400, H = 190, padL = 44, padR = 8, padT = 10, padB = 20; const iw = W - padL - padR, ih = H - padT - padB;
+  const mx = Math.max(1, ...r.rows.map(x => x.lessonCap)) * 1.08; const step = iw / MONTHS, bw = Math.max(2, step * 0.6);
+  let s = axisY({ mn: 0, mx }, H, padT, padB, W, padL, padR, v => fmt(v));
+  r.rows.forEach((x, i) => { const x0 = (padL + step * i + (step - bw) / 2).toFixed(1); const hc = ih * x.lessonCap / mx, ho = ih * x.ownerLessons / mx, ht = ih * x.trainerLessons / mx;
+    s += '<rect x="' + x0 + '" y="' + (padT + ih - hc).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hc.toFixed(1) + '" rx="2" fill="var(--series-empty)"/>';
+    s += '<rect x="' + x0 + '" y="' + (padT + ih - ho).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + ho.toFixed(1) + '" fill="var(--series-1)"><title>' + x.label + ' 대표 ' + fmt(x.ownerLessons) + '회</title></rect>';
+    s += '<rect x="' + x0 + '" y="' + (padT + ih - ho - ht - 1).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, ht - 1).toFixed(1) + '" fill="var(--series-2)"><title>' + x.label + ' 트레이너 ' + fmt(x.trainerLessons) + '회 (' + x.trainersActive + '명)</title></rect>'; });
+  s += monthTicks(r.rows, W, padL, padR, H);
+  svg.innerHTML = s;
+}
+function drawHeat(r) {
+  const r12 = r.rows[11]; const hours = []; for (let h = H0; h < H1; h++) hours.push(h);
+  const byKey = {}; r.cells.forEach((c, i) => { byKey[c.d + ':' + c.h] = { cap: r12.capByCell[i], srv: r12.servedByCell[i], dmd: r12.demandByCell[i] }; });
+  let html = '<table class="heat-t"><thead><tr><th></th>' + hours.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>';
+  for (let d = 0; d < 7; d++) {
+    html += '<tr><td class="d">' + DAYS[d] + '</td>' + hours.map(h => { const c = byKey[d + ':' + h]; if (!c || c.cap <= 0) return '<td class="h none"></td>'; const ratio = Math.min(1, c.srv / c.cap); const a = 0.12 + ratio * 0.88; const color = 'color-mix(in srgb, var(--series-1) ' + Math.round(a * 100) + '%, var(--series-empty))'; return '<td class="h ' + (c.dmd > c.cap + 0.01 ? 'ov' : '') + '" style="background:' + color + ';color:' + (ratio > 0.55 ? '#fff' : 'var(--fg)') + '" title="' + DAYS[d] + ' ' + h + '시 · 자리 ' + fmt(c.cap, 1) + ' · 수업 ' + fmt(c.srv, 1) + ' · 원하는 손님 ' + fmt(c.dmd, 1) + '">' + Math.round(ratio * 100) + '</td>'; }).join('') + '</tr>';
+  }
+  $('#heat').innerHTML = html + '</tbody></table>';
+}
+function renderChannels(r) {
+  const c = r.channels, pay = r.enrollPayBase;
+  const row = (name, ch, nature) => { const cac = ch.enroll > 0 ? ch.cost / ch.enroll : 0; const roas = ch.cost > 0 ? ch.enroll * pay / ch.cost : null; return '<tr><td>' + name + '<div style="font-size:11px;color:var(--muted)">' + nature + '</div></td><td class="num">' + fmtMan(ch.cost, 1) + '</td><td class="num">' + fmt(ch.leads, 1) + '</td><td class="num">' + fmt(ch.enroll, 2) + '</td><td class="num">' + (ch.enroll > 0 ? fmtMan(cac, 1) : '-') + '</td><td class="num">' + (roas === null ? '<span class="chip good">비용 0</span>' : fmt(roas, 1) + '배') + '</td></tr>'; };
+  let h = row('돈 안 드는 유입', c.org, '리뷰, 인스타, 동네 소문. 대표 시간이 비용') + row('소개 제도', c.ref, P.refOn ? '소개한 사람 다음 결제 ' + P.referrerDisc + '% + 소개받은 사람 첫 결제 ' + P.refereeDisc + '% 할인. 등록될 때만 비용' : '제도 없음, 자연 소개만');
+  if (P.trialOn) h += row('무료 체험', c.trial, '자리 1개 + 트레이너가 하면 수당');
+  const tot = { cost: c.org.cost + c.ref.cost + (P.trialOn ? c.trial.cost : 0), enroll: c.org.enroll + c.ref.enroll + (P.trialOn ? c.trial.enroll : 0), leads: c.org.leads + c.ref.leads + (P.trialOn ? c.trial.leads : 0) };
+  h += '<tr class="cur"><td>합계</td><td class="num">' + fmtMan(tot.cost, 1) + '</td><td class="num">' + fmt(tot.leads, 1) + '</td><td class="num">' + fmt(tot.enroll, 2) + '</td><td class="num">' + fmtMan(tot.cost / Math.max(0.0001, tot.enroll), 1) + '</td><td class="num">첫 결제 ' + fmtMan(pay) + '원</td></tr>';
+  $('#chanTable tbody').innerHTML = h;
+}
+function renderReverse(r) {
+  const v = r.reverse, s = r.steady;
+  const cards = [
+    { l: '한 달 ' + fmt(P.targetIncome) + '만원을 가져가려면 손님이 몇 명 필요한가', v: isFinite(v.neededMembers) ? fmt(v.neededMembers, 1) + '명' : '계산 불가', s: '지금 ' + fmt(s.members, 1) + '명 · 손님 한 명이 한 달에 남겨 주는 돈 ' + fmtMan(v.contribPerMember) + ' · 고정비 ' + fmtMan(v.fixedNet) },
+    { l: '지금 손님 수로 그만큼 가져가려면 1:1 한 번 가격은', v: isFinite(v.neededPrice) ? fmt(Math.round(v.neededPrice / 100) * 100) + '원' : '계산 불가', s: '지금 ' + fmt(r.price11) + '원' },
+    { l: '그만큼 가져가면서 낼 수 있는 월세+관리비 최대', v: fmtMan(Math.max(0, v.maxRentGross)) + '원', s: '전용평당 ' + fmt(Math.max(0, v.maxRentPerPyeong) / 1e4, 1) + '만 · 지금 ' + fmt(r.rentTotal / 1e4) + '만' },
+  ];
+  $('#reverse').innerHTML = cards.map(c => '<div class="kpi brand"><div class="l">' + c.l + '</div><div class="v">' + c.v + '</div><div class="s">' + c.s + '</div></div>').join('');
+}
+function renderCompare() {
+  const results = [];
+  ['A', 'B', 'C'].forEach(sc => ['current', 'move'].forEach(loc => { const q = JSON.parse(JSON.stringify(P)); const b = P.bands[sc]; q.conv = b.conv; q.reenroll = b.reenroll; q.freq = b.freq; q.loc = loc; results.push({ sc, loc, r: simulate(q) }); }));
+  const best = results.reduce((a, x) => x.r.cumOP > a.r.cumOP ? x : a, results[0]);
+  $('#cmpTable tbody').innerHTML = results.map(x => { const r = x.r; const cur = x.sc === P.band && x.loc === P.loc; return '<tr class="' + (cur ? 'cur' : x === best ? 'best' : '') + '"><td>' + esc(P.bands[x.sc].name) + ' · ' + (x.loc === 'move' ? '옮김' : '지금') + (x === best ? ' <span class="chip good">가장 많이 남음</span>' : '') + '</td><td class="num">' + fmtMan(r.rentTotal) + '</td><td class="num">' + (r.bepIdx < 0 ? '못 함' : (r.bepIdx + 1) + '개월') + '</td><td class="num">' + (r.paybackIdx < 0 ? '못 함' : r.minCash >= 0 ? '바로' : (r.paybackIdx + 1) + '개월') + '</td><td class="num">' + fmtMoney(Math.max(0, -r.minCash)) + '</td><td class="num"><b>' + fmtMoney(r.cumOP) + '</b></td><td class="num">' + fmt(r.avgUtil * 100) + '%</td><td class="num">' + fmt(r.lostTotal, 1) + '명</td></tr>'; }).join('');
+}
+
+// ---------------- 조립 ----------------
+function buildAll() {
+  buildLocs(); fillGroup('supplySliders', 'supply'); fillGroup('priceSliders', 'price'); fillGroup('groupSliders', 'group'); fillGroup('offSliders', 'off'); fillGroup('marketSliders', 'market'); fillGroup('organicSliders', 'organic'); fillGroup('refSliders', 'ref'); fillGroup('trialSliders', 'trial'); fillGroup('compSliders', 'comp'); fillGroup('fixedSliders', 'fixed'); fillGroup('shockSliders', 'shock'); fillGroup('reserveSliders', 'reserve');
+  bindSliders(document.querySelector('.col-inputs'));
+  $('#statusSliders').dataset.built = ''; buildStatus(); buildBands();
+  buildHoursTable(); buildSlotTable(); buildPackTable(); markToggles(); markBand(); recompute();
+  if (!DB) renderLocalMemos();
+}
+bindToggles();
+$('#btnCalib').addEventListener('click', calibrate);
+$$('[data-copy]').forEach(b => b.addEventListener('click', () => copyDay(b.dataset.copy)));
+$$('[data-owner]').forEach(b => b.addEventListener('click', () => { P.days[selDay].owner = OWNER_PRESETS[b.dataset.owner].slice(); buildSlotTable(); buildHoursTable(); change(); }));
+$$('[data-demand]').forEach(b => b.addEventListener('click', () => { P.days[selDay].demand = DEMAND_PRESETS[b.dataset.demand].slice(); buildSlotTable(); change(); }));
+$('#memoSave').addEventListener('click', saveMemo);
+$('#memoCopy').addEventListener('click', async () => {
+  let items = []; try { items = JSON.parse(localStorage.getItem('ptshop_memos_local') || '[]'); } catch (e) {}
+  if (MODE !== 'local' || !items.length) { toast(MODE !== 'local' ? '온라인 저장 중이라 복사할 필요가 없습니다.' : '이 기기에 쌓인 메모가 없습니다.'); return; }
+  const txt = 'GYM360 메모\n' + items.map(m => '- [' + new Date(m.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' / ' + (m.item || '전체') + '] ' + m.text).join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('메모 ' + items.length + '건을 복사했습니다. 카톡 등에 붙여넣어 보내세요.'); } catch (e) { $('#memoText').value = txt; toast('복사가 막혀 있어 입력칸에 넣었습니다. 전체 선택해 복사하세요.'); }
+});
+$('#memoCtxClear').addEventListener('click', () => setMemoItem('전체'));
+$('#memoFab').addEventListener('click', () => $('#memoCol').classList.toggle('open'));
+$('#btnReset').addEventListener('click', () => { P = defaultParams(); buildAll(); scheduleSave(); toast('처음값으로 돌렸습니다.'); });
+$('#btnImportToggle').addEventListener('click', () => { const b = $('#importBox'); b.hidden = !b.hidden; });
+$('#btnImport').addEventListener('click', () => {
+  try { const obj = JSON.parse($('#importText').value); const src = obj && obj.inputs ? obj.inputs : obj; if (!src || typeof src !== 'object' || !src.days) throw new Error('형식'); P = mergeParams(null, src); buildAll(); scheduleSave(); $('#importBox').hidden = true; $('#importText').value = ''; toast('붙여넣은 숫자로 바꿨습니다.'); }
+  catch (e) { toast('붙여넣은 내용을 읽지 못했습니다. "숫자 전체 복사"로 만든 내용인지 확인해 주세요.'); }
+});
+$('#btnJSON').addEventListener('click', async () => { const txt = JSON.stringify({ inputs: P, summary: LAST && { bep: LAST.bepIdx, cumOP: LAST.cumOP, steady: LAST.steady, weekly: LAST.weekly } }, null, 2); try { await navigator.clipboard.writeText(txt); toast('복사했습니다.'); } catch (e) { toast('복사가 막혀 있습니다.'); } });
+gateInit();
+</script>
+</body></html>
