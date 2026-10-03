@@ -545,7 +545,7 @@ const SPEC = [
   { g: 'reserve', id: 'reserveRefundPct', label: '미리 받은 수업료 중 환불 대비로 묶어 둘 비율', min: 0, max: 100, step: 5, def: 30, unit: '%', hint: '한꺼번에 환불이 와도 돌려줄 수 있는 돈' },
   { g: 'reserve', id: 'reserveMonths', label: '고정비 몇 달치를 비상금으로 둘까', min: 0, max: 6, step: 1, def: 2, unit: '개월', hint: '월세·관리비·공과금·대표 월급·트레이너 월급 기준' },
   // 6 보수
-  { g: 'comp', id: 'commission', label: '수업 한 번당 트레이너 몫', min: 20, max: 70, step: 1, def: 45, unit: '%', hint: '수업료의 40~60%가 보통(가게:트레이너 = 6:4 또는 5:5). 월급 없음' },
+  { g: 'comp', id: 'commission', label: '수업 한 번당 트레이너 몫', min: 20, max: 80, step: 1, def: 45, unit: '%', hint: '수업료의 40~60%가 보통(가게:트레이너 = 6:4 또는 5:5). 월급 없음' },
   { g: 'comp', id: 'basePay', label: '월급 (정직원)', min: 150, max: 400, step: 10, def: 220, unit: '만원', hint: '초보 180~250, 경력 300 이상' },
   { g: 'comp', id: 'empCommission', label: '월급 위에 수업당 얹는 몫 (정직원)', min: 0, max: 40, step: 1, def: 20, unit: '%', hint: '' },
   { g: 'comp', id: 'insurance', label: '4대보험 가게 부담 (정직원)', min: 0, max: 15, step: 0.5, def: 10.5, unit: '% of 월급', hint: '' },
