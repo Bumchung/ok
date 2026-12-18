@@ -1,0 +1,21 @@
+{
+  "source": "European Central Bank",
+  "source_url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
+  "captured_at": "2026-12-19T04:35:26+09:00",
+  "status": "ok",
+  "rate_date": "2026-12-18",
+  "rates": {
+    "HKD_KRW": 171.66738207659657,
+    "CNY_KRW": 200.64105244087685,
+    "USD_KRW": 1345.0485799701046
+  },
+  "notes": "1 단위 외화당 KRW. ECB의 1 EUR당 공시환율로 교차 계산: KRW_per_EUR / currency_per_EUR. 원본 가격 행에는 환산값을 넣지 않음.",
+  "ecb_rates_per_eur": {
+    "USD": "1.0704",
+    "CNY": "7.1757",
+    "HKD": "8.3868",
+    "KRW": "1439.74"
+  },
+  "requested_date": "2026-12-18",
+  "is_requested_date_or_later": true
+}

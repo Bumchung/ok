@@ -1,0 +1,59 @@
+{
+  "captured_timezone": "Asia/Seoul",
+  "parties": {
+    "P1": {"label": "우리 가족", "adults": 2, "children": [6]},
+    "P2": {"label": "김윤중 님 가족", "adults": 2, "children": [6, 2], "note": "2살 아이는 좌석이 있는 소아로 조회. 사이트가 만 24개월 미만 유아 요금을 따로 보여 주면 함께 기록"}
+  },
+  "routes": {
+    "DIRECT": "인천 직행 경유편(산동항공 지난 경유). 싼야 5박 2026-12-27~2027-01-01",
+    "HK": "홍콩 1박 후 싼야 4박. 2026-12-27 인천→홍콩, 12-28 홍콩→싼야, 2027-01-01 싼야→인천"
+  },
+  "flights": [
+    {"id": "FL-DIRECT-RT", "route": "DIRECT", "type": "round_trip", "from": "ICN", "to": "SYX", "depart": "2026-12-27", "return": "2027-01-01",
+     "target_flights": "SC8014 ICN 08:45 -> TNA -> SYX 14:30 / SC8013 SYX 14:55 -> TNA -> ICN 22:50 (codeshare CA8898/CA8897)",
+     "parties": ["P1", "P2"],
+     "sites": ["google_flights", "trip_com", "skyscanner_kr", "naver_flight", "shandong_official"]},
+    {"id": "FL-HK-ICN-HKG", "route": "HK", "type": "one_way", "from": "ICN", "to": "HKG", "depart": "2026-12-27",
+     "target_flights": "morning full-service nonstop arriving HKG before ~13:30 (Cathay Pacific CX, Korean Air KE, Asiana OZ). Also record the cheapest nonstop of any airline with its times.",
+     "parties": ["P1", "P2"],
+     "sites": ["google_flights", "trip_com", "skyscanner_kr", "naver_flight", "cathay_official", "koreanair_official"]},
+    {"id": "FL-HK-HKG-SYX", "route": "HK", "type": "one_way", "from": "HKG", "to": "SYX", "depart": "2026-12-28",
+     "target_flights": "HK Express UO250 HKG 08:45 -> SYX 10:30. Record base fare, taxes/fees and checked bag price (20kg) if shown.",
+     "parties": ["P1", "P2"],
+     "sites": ["hkexpress_official", "google_flights", "trip_com"]},
+    {"id": "FL-HK-SYX-ICN", "route": "HK", "type": "one_way", "from": "SYX", "to": "ICN", "depart": "2027-01-01",
+     "target_flights": "SC8013 SYX 14:55 -> TNA -> ICN 22:50",
+     "parties": ["P1", "P2"],
+     "sites": ["google_flights", "trip_com", "skyscanner_kr", "naver_flight", "shandong_official"]}
+  ],
+  "hotels": [
+    {"id": "HT-SANYA", "occupancy": "1 room, 2 adults + 2 children (ages 6 and 2). If the site prices 2 adults + 1 child (age 6) differently, record that too.",
+     "stays": [
+       {"stay_id": "S5", "route": "DIRECT", "checkin": "2026-12-27", "checkout": "2027-01-01", "nights": 5},
+       {"stay_id": "S4", "route": "HK", "checkin": "2026-12-28", "checkout": "2027-01-01", "nights": 4}
+     ],
+     "properties": [
+       {"key": "rosewood", "name": "Rosewood Sanya", "official": "https://www.rosewoodhotels.com/en/sanya", "note": "More Rosewood offer: suites only, 4th night free for 3 paid nights, valid until 2026-12-31, not on statutory holidays. Check if it prices on these dates."},
+       {"key": "ritz", "name": "The Ritz-Carlton Sanya, Yalong Bay", "official": "https://www.marriott.com (Ritz-Carlton Sanya, Yalong Bay)"},
+       {"key": "mandarin", "name": "Mandarin Oriental, Sanya", "official": "https://www.mandarinoriental.com/en/sanya/dadonghai"},
+       {"key": "parkhyatt", "name": "Park Hyatt Sanya Sunny Bay Resort", "official": "https://www.hyatt.com"},
+       {"key": "atlantis", "name": "Atlantis Sanya", "official": "https://www.atlantissanya.com"},
+       {"key": "edition", "name": "The Sanya EDITION", "official": "https://www.marriott.com (The Sanya EDITION)"}
+     ],
+     "sites": ["google_hotels", "official", "trip_com", "agoda_kr", "booking_com", "naver_hotel"],
+     "site_rule": "Always do google_hotels, official, trip_com, agoda_kr. Do booking_com and naver_hotel only when Google Hotels shows them within 10% of the cheapest or does not list them."},
+    {"id": "HT-HKDL", "occupancy": "1 room, 2 adults + 2 children (ages 6 and 2); a room that sleeps 4",
+     "stays": [{"stay_id": "D1", "route": "HK", "checkin": "2026-12-27", "checkout": "2026-12-28", "nights": 1}],
+     "properties": [
+       {"key": "explorers", "name": "Disney Explorers Lodge", "official": "https://www.hongkongdisneyland.com"},
+       {"key": "hollywood", "name": "Disney's Hollywood Hotel", "official": "https://www.hongkongdisneyland.com"}
+     ],
+     "sites": ["official", "google_hotels", "trip_com", "agoda_kr", "klook"],
+     "note": "Hong Kong Disneyland Hotel is closed for renovation from 2026-10-12; do not price it."}
+  ],
+  "tickets": [
+    {"id": "TK-HKDL", "what": "Hong Kong Disneyland 1-day dated ticket for 2026-12-27", "prices_needed": ["adult 12+", "child 3-11", "under 3 (expected free)"],
+     "sites": ["official", "klook", "trip_com", "kkday"]}
+  ],
+  "fx": {"need": "HKD/KRW, CNY/KRW, USD/KRW on 2026-12-18 or later from one official source (ECB reference rates or Korea Eximbank)."}
+}

@@ -1,0 +1,9 @@
+{
+  "name": "sanya-family-trip-2026",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:data": "node tools/build-data.mjs",
+    "test": "node --test *.test.mjs"
+  }
+}
