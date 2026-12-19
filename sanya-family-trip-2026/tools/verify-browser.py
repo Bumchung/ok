@@ -90,6 +90,47 @@ def check_gallery(page, output, width):
     return count
 
 
+def check_actions(page, output, width):
+    # Only inspect links. Never submit an order or touch the system clipboard.
+    panel = page.locator('#travel-actions')
+    tasks = panel.locator('#action-list li')
+    assert tasks.count() == 8
+    page.evaluate("window.scrollTo(0,0)")
+    page.screenshot(path=str(output / f"start-{width}.png"))
+    panel.locator('[data-party="P2"]').click()
+    tasks.first.locator('label').click()
+    assert tasks.nth(1).get_attribute('aria-current') == 'step'
+    assert panel.locator('#action-progress').evaluate("p=>p.value") == 1
+    page.locator('[name=route][value=HK]').evaluate('el=>el.click()')
+    page.select_option('#firstNights','1')
+    page.select_option('#secondHotel','ritz')
+    page.reload(wait_until='networkidle')
+    page.wait_for_function("document.body.dataset.ready==='true'", timeout=8000)
+    assert tasks.count() == 12
+    assert panel.locator('[data-party="P2"]').get_attribute('aria-pressed')=='true'
+    assert tasks.first.locator('input').is_checked()
+    assert '2026-12-29' in panel.locator('[data-task^=ritz] a').get_attribute('href')
+    panel.screenshot(path=str(output / f"steps-hk-{width}.png"))
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    # Stub only the copy destination within this isolated test page.
+    page.evaluate("""() => Object.defineProperty(navigator,'clipboard',{configurable:true,
+                  value:{writeText:async value=>{window.copiedRide=value}}})""")
+    panel.locator('#copy-ride').click()
+    note = page.evaluate('window.copiedRide')
+    assert '2026-12-29' in note and 'Ritz-Carlton' in note and '7人' in note
+    page.evaluate('delete navigator.clipboard')
+    tasks.first.locator('label').click()
+    panel.locator('[data-party="P1"]').click()
+    page.locator('#reset-budget').click()
+    assert tasks.count() == 8
+    page.locator('#toggle-actions').click()
+    assert not panel.locator('#action-body').is_visible()
+    page.locator('#back-to-actions').click()
+    assert panel.locator('#action-body').is_visible()
+    assert page.locator('#start').bounding_box()['y'] <= 65
+    page.evaluate("window.scrollTo(0,0)")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default=str(Path(tempfile.gettempdir()) / "sanya-page-evidence"))
@@ -144,6 +185,7 @@ def main():
                                 start = page.locator('#budget').bounding_box()['y']
                                 assert 0 <= start <= 110, f"Budget anchor at {start}"
                             page.screenshot(path=str(output / f"sanya-initial-{width}.png"), full_page=False)
+                            check_actions(page, output, width)
                             for section in ['budget','exchange','hotels','map','itinerary','places']:
                                 page.locator('#'+section).evaluate('el=>el.scrollIntoView()')
                                 page.wait_for_timeout(130)

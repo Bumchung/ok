@@ -8,6 +8,12 @@
 
 지난을 거쳐 첫날 싼야에 도착하는 일정은 아틀란티스 2박과 만다린 오리엔탈 3박을 기본으로 합니다. 홍콩을 선택하면 디즈니 호텔 1박 후 싼야 두 호텔에서 합계 4박을 보냅니다.
 
+## [예약부터 출발까지](https://bumchung.github.io/ok/sanya-family-trip-2026/#start)
+
+- 가족을 고르고 위에서부터 필요한 버튼을 누릅니다. 항공은 Google 항공편, 싼야 객실은 부킹닷컴, 홍콩 숙소와 입장권은 디즈니 공식 사이트로 연결됩니다. 예약처에서 날짜와 인원, 결제 금액을 확인하세요.
+- 왼쪽 번호를 누르면 이 기기에 해당 가족의 완료 표시가 저장됩니다. 예약 페이지를 여는 것만으로는 완료되지 않습니다.
+- 호텔 이동일과 두 숙소에 맞춰 중국어 차량 문의문을 복사해 호텔 채팅에 붙여 넣을 수 있습니다.
+
 ## 숙소와 일정
 
 - 조사한 여섯 호텔 중 다섯 곳에서 서로 다른 두 곳을 고릅니다. 숙소 순서나 이동일을 바꾸면 가족별 예산과 날짜별 일정이 바뀝니다.
@@ -121,7 +127,7 @@ python3 tools/verify-browser.py --reference
 | `budget-core.mjs` | 순수 예산 계산 |
 | `tools/build-data.mjs` | 원자료 정규화와 환율 적용 |
 | `budget-core.test.mjs`, `tests/fixtures/` | 계산과 자료 재수집에 대한 회귀 검사 |
-| `map.mjs`, `guide.mjs`, `venues.mjs`, `gallery.mjs`, `families.mjs` | 지도, 호텔, 사진과 주변 장소 |
+| `map.mjs`, `guide.mjs`, `venues.mjs`, `gallery.mjs`, `families.mjs`, `actions.mjs` | 지도, 호텔, 사진과 주변 장소 |
 | `exchange.mjs` | 기준환율 추이와 국내 현찰가 |
 | `travel-content.mjs`, `days.mjs`, `places.mjs` | 경로, 일정, 체크리스트, 기후와 명소 |
 | `research/VERIFIED-SOURCES.md` | 여행 문구의 출처와 확인 범위 |

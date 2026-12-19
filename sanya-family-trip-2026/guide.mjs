@@ -1,3 +1,4 @@
+import { itineraries } from './travel-content.mjs';
 import { createGallery } from './gallery.mjs';
 import { families } from './families.mjs';
 import { TRIP_HOTELS, stayPlan, calculateBudget } from './budget-core.mjs';
@@ -54,7 +55,7 @@ export function segments(options) {
   return stayPlan(options).map(({key,nights}) => {
     const from = i;
     i += nights;
-    return {key, nights, date:`${dates[from]} – ${dates[i]}`, name:hotels[key].short};
+    return {key, nights, arrive:itineraries[options.route][from].date, leave:itineraries[options.route][i].date, date:`${dates[from]} – ${dates[i]}`, name:hotels[key].short};
   });
 }
 

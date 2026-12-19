@@ -1,3 +1,4 @@
+import { setupActions } from './actions.mjs';
 import { DEFAULT_TRIP, TRIP_HOTELS, calculateBudget, compareRoutes, ritzRoomPriceGap } from './budget-core.mjs';
 import { routes, checklist, climate, sources, itineraries } from './travel-content.mjs';
 import { places } from './places.mjs';
@@ -19,7 +20,7 @@ const sourceMap = new Map(sources.map((source) => [source.id, source]));
 const sourceLinks = (ids) => `<div class="inline-sources">${(ids || []).map((id) => sourceMap.get(id)).filter(Boolean).map((source) => link(source.url, source.title)).join('')}</div>`;
 let data;
 let currentOptions = { ...DEFAULT_TRIP };
-let updateMap;
+let updateMap, updateActions;
 const dateHere = () => new Intl.DateTimeFormat('sv-SE',{ timeZone:'Asia/Shanghai' }).format(new Date());
 let dayIndex = Math.max(0,itineraries.DIRECT.findIndex(day=>day.date===dateHere()));
 let near;
@@ -274,6 +275,7 @@ function render(changed,nights) {
   updateCountdown();
   updateCosts();
   updateMap(currentOptions);
+  updateActions(currentOptions);
   showDay(dayIndex);
   if(!near || before.hotel!==currentOptions.hotel || before.secondHotel!==currentOptions.secondHotel){
     near=currentOptions.hotel;
@@ -346,7 +348,8 @@ function setupNavigation(){
   $('#share').onclick=async()=>{
     const url=new URL(location.href);
     url.search=new URLSearchParams({...currentOptions,cny:data.fx.rates.CNY,day:dayIndex});
-    url.hash='budget';
+    url.searchParams.set('party',$('[data-party][aria-pressed="true"]').dataset.party);
+    url.hash='start';
     try {await navigator.clipboard.writeText(url.href);toast('숙소와 예산 조건이 담긴 링크를 복사했습니다.');}
     catch {window.prompt('이 링크를 복사하세요.',url.href);}
   };
@@ -381,6 +384,7 @@ try{
   exchange=setupExchange(original,bank,link,value=>{data=value;if(document.body.dataset.ready==='true')updateCosts();});
   const cny=Number(params.get('cny'));
   exchange.apply(cny>=.01&&cny<=9999?cny:bank.base);
+  updateActions=setupActions(original,toast);
   seed(sharedConditions(params));
   $('#budget-controls').onchange=e=>render(e.target.id);
   $('#budget-controls').onsubmit=e=>e.preventDefault();
