@@ -103,6 +103,7 @@
     </section>
 <section id="hotels" class="content-section" aria-labelledby="hotels-title"><div class="section-heading"><h2 id="hotels-title">싼야 호텔 5곳</h2><p>첫 숙소와 두 번째 숙소를 골라 보세요. 같은 호텔을 고르면 순서가 바뀝니다.</p></div>
 
+      <div class="row hotel-tools"><span class="small">사진을 옆으로 밀거나 눌러서 확대하세요.</span><button type="button" class="blue" id="all-reviews" aria-controls="hotel-cards">SWOT 모두 보기</button></div>
       <div id="hotel-cards"></div>
       <div class="notice">파크 하얏트는 4인 가족의 5박 조회가가 높아 후보에서 뺐습니다. <a href="#prices" id="all-hotels">6곳의 원래 가격 보기</a></div>
     </section>
@@ -163,7 +164,10 @@
     </section>
   </main>
   <footer class="site-footer"><span>싼야 가족여행 2026</span><a href="./README.md">가격을 읽는 법</a><a href="#top">맨 위로 ↑</a></footer>
-  <dialog id="viewer"><div class="row"><strong id="picture-title"></strong><button class="dismiss" aria-label="사진 닫기">×</button></div><div id="picture"></div><div class="row"><button id="prev" aria-label="이전 사진">←</button><span id="page-number"></span><button id="next" aria-label="다음 사진">→</button></div></dialog>
+  <dialog id="viewer" aria-labelledby="album-name">
+    <div class="row viewer-head"><strong id="album-name"></strong><button type="button" id="view-all">전체 사진</button><button type="button" class="dismiss" aria-label="사진 닫기" autofocus>×</button></div>
+    <div id="large-gallery"></div>
+  </dialog>
   <dialog id="help"><div class="row"><h2>여행 질문과 답변</h2><button class="dismiss" aria-label="닫기">×</button></div><div id="questions"></div></dialog>
   <div role="status" id="toast" hidden></div>
 </body>

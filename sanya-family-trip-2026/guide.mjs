@@ -1,3 +1,5 @@
+import { createGallery } from './gallery.mjs';
+import { families } from './families.mjs';
 import { TRIP_HOTELS, stayPlan, calculateBudget } from './budget-core.mjs';
 import { coordinates } from './venues.mjs';
 import { places } from './places.mjs';
@@ -7,7 +9,7 @@ export const hotels = {
     name:'아틀란티스 싼야', short:'아틀란티스', area:'하이탕베이', english:'Atlantis Sanya',
     url:'https://www.atlantissanya.com/terms-property', tag:'물놀이와 수족관',
     reason:'아이들 컨디션에 따라 아쿠아벤처 물놀이와 로스트 챔버스 관람 중 하나를 고릅니다.',
-    caution:'부모와 침대를 같이 쓰는 아이들의 조식과 입장권은 객실 정원에 따라 달라집니다. 짧게 묵어도 같은 혜택인지 확인하세요.',
+    caution:'아틀란티스는 정원 안에서 간이침대 없이 부모와 한 방을 쓰는 11세 이하 아이에게 조식과 두 시설 입장을 무료로 제공합니다.',
   },
   mandarin: {
     name:'만다린 오리엔탈 싼야', short:'만다린 오리엔탈', area:'다둥하이', english:'Mandarin Oriental Sanya',
@@ -56,71 +58,62 @@ export function segments(options) {
   });
 }
 
-let photos = [];
-export function photo(id, index = 0, eager = false) {
-  const group = photos.filter(p => p.group === id);
-  if(id==='atlantis')group.push(photos.find(p=>p.group==='lost-chambers'));
-  const p = group[index] || group[0];
-  if (!p) return '';
-  return `<button type="button" class="photo" data-photo="${p.index}" aria-label="${escape(p.alt)} 크게 보기">
-    ${id==='rosewood'?'<span class="photo-caption">로즈우드 인근 하이탕베이</span>':''}<img src="${escape(p.src)}" alt="${escape(p.alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
-    ${group.length > 1 ? `<span class="image-count"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="3" width="12" height="11" rx="2"/><path d="M2 7v10h12"/></svg>${group.length}</span>` : ''}
-  </button>`;
-}
+const gallery = createGallery({ $, escape, hotels, places });
+export const photo = gallery.photo;
+export const mountPhotos = gallery.mount;
 
-export function mountPhotos(records, link) {
-  photos = records.map((p,index) => ({...p, index, group:p.id.replace(/-\d+$/,''),src:'photos/'+p.file}));
-  const exterior = photos.splice(photos.findIndex(p=>p.group==='lost-chambers'),1)[0];
-  photos.splice(1,0,exterior);
-  photos.forEach((p,i)=>p.index=i);
-  const viewer = $('#viewer');
-  let current;
-  function open(index) {
-    current = index;
-    const p = photos[current];
-    $('#picture-title').textContent = p.alt;
-    $('#picture').innerHTML = `<img src="${escape(p.src)}" alt="${escape(p.alt)}"><div>${p.group==='rosewood'?link(hotels.rosewood.exterior,'호텔 전경 열기 ↗')+' ':''}${link(p.source, p.author || '사진 출처')} ${link(p.licenseUrl, p.license || '')}</div>`;
-    $('#page-number').textContent = `${index+1} / ${photos.length}`;
-    if (!viewer.open) viewer.showModal();
-  }
-  const change = step => open((current + step + photos.length) % photos.length);
-  $('#prev').onclick = () => change(-1);
-  $('#next').onclick = () => change(1);
-  viewer.onkeydown = e => { if (e.key === 'ArrowLeft') change(-1); if (e.key === 'ArrowRight') change(1); };
-  let touch;
-  viewer.ontouchstart = e => { touch = e.touches[0].clientX; };
-  viewer.ontouchend = e => {
-    const dx = e.changedTouches[0].clientX - touch;
-    if (Math.abs(dx)>55) change(dx<0 ? 1 : -1);
-  };
-  document.addEventListener('click', e => {
-    const button = e.target.closest('[data-photo]');
-    if (button) open(Number(button.dataset.photo));
-    if (e.target.matches('.dismiss,dialog')) e.target.closest('dialog').close();
-  });
-  $('#photo-credits').innerHTML = `<details><summary>사진 출처와 이용 조건 (${photos.length}장)</summary><p>일부 사진은 웹에 맞춰 크기와 파일 형식을 바꿨습니다.</p><ol>${photos.map(p =>
-    `<li>${link(p.source,p.alt)} / ${escape(p.author)} ${link(p.original,'원본')} ${link(p.licenseUrl,p.license || '')}</li>`).join('')}</ol></details>`;
+const swot = [
+  ['strength','S','강점'], ['weakness','W','약점'],
+  ['opportunity','O','기회'], ['threat','T','위협'],
+];
+function familyReview(family, open, link, rate) {
+  return `<details class="family-review" ${open?'open':''}>
+    <summary><span class="pill">SWOT</span>${family.headline}</summary>
+    <div class="swot-grid">${swot.map(([key,letter,label])=>`<div>
+      <strong><b>${letter}</b>${label}</strong><p>${family[key]}</p>
+    </div>`).join('')}</div>
+    ${family.breakfast ? `<p class="meal-note">6살 조식 별도 결제 시 1인 1회 <b>${family.breakfast}위안 (약 ${money(family.breakfast*rate)})</b></p>` : ''}
+    <div class="inline-sources">${family.sources.map(([label,url])=>link(url,label+' ↗')).join('')}</div>
+  </details>`;
 }
 
 export function renderHotels(data,options,link) {
   const stops = segments(options);
   const compareNights = options.route === 'HK' ? 4 : 5;
-  $('#hotel-cards').innerHTML = TRIP_HOTELS.map(key => {
-    const h = hotels[key];
+  const cards = $('#hotel-cards');
+  const opened = new Set([...cards.querySelectorAll('.family-review[open]')].map(el=>el.closest('article').dataset.hotel));
+  cards.innerHTML = TRIP_HOTELS.map(key => {
+    const h = hotels[key], family = families[key];
     const active = stops.findIndex(s => s.key === key);
     const comparison = calculateBudget(data,{...options, hotel:key, secondHotel:null});
     const prices = ['P1','P2'].map(party => comparison.families[party].lines.find(l=>l.id==='sanya-hotel'));
     return `<article class="hotel-card" data-hotel="${key}">
-      <div>${photo(key)}</div>
-      <div class="hotel-info"><div class="row"><span class="small">${h.area} / ${h.tag}</span>${active===-1 ? '' : `<span class="pill">${active ? '두 번째' : '첫'} 숙소 ${stops[active].nights}박</span>`}</div>
-      <h3>${h.name}</h3><p>${h.reason}</p>
+      <div class="hotel-images">${photo(key,{thumbs:true})}</div>
+      <div class="hotel-info"><div class="hotel-summary"><div class="row"><span class="small">${h.area} / ${h.tag}</span>${active===-1 ? '' : `<span class="pill">${active ? '두 번째' : '첫'} 숙소 ${stops[active].nights}박</span>`}</div>
+      <h3>${h.name}</h3>
+      <dl class="kid-tips"><div><dt>6살</dt><dd>${family.six}</dd></div><div><dt>2살</dt><dd>${family.two}</dd></div></dl></div>
+      <div class="booking">
       <div class="hotel-cost"><strong>${compareNights}박 비교 기준</strong><span>${options.basis==='official'?'공식가 우선':'조회 최저가'} / 가족당 1실</span>
       ${prices.map((l,i)=>`<div><span>${i?'김윤중 님 가족':'우리 가족'}</span><b>${money(l.amount)}</b></div>`).join('')}
       <small>${[...new Set(prices.map(l=>l.sourceLabel))].map(escape).join(' / ')}${prices.some(l=>l.missingPrice)?' (대체가 포함)':''}${prices[0].notes.some(n=>n.includes('4인 기준 값을'))?' / 3인도 4인 가격 적용':''}</small></div>
-      <p class="small">${h.caution}</p>
       <div class="inline-sources">${key==='rosewood'?link(h.exterior,'호텔 전경 바로 보기 ↗')+link(h.pool,'수영장 사진 ↗')+link('https://www.rosewoodhotels.com/en/sanya/overview/gallery','공식 갤러리 ↗'):link(h.url,'호텔 공식 안내 ↗')}${link(maps(h.english),'지도 ↗')}<button data-pin="${key}">주변 보기</button></div>
-      <div class="choose">${[0,1].map(i=>`<button data-pick="${key}" data-slot="${i}" aria-pressed="${active===i}">${active===i?'✓ ':''}${i?'두 번째':'첫'} 숙소</button>`).join('')}</div></div></article>`;
+      <div class="choose">${[0,1].map(i=>`<button data-pick="${key}" data-slot="${i}" aria-pressed="${active===i}">${active===i?'✓ ':''}${i?'두 번째':'첫'} 숙소</button>`).join('')}</div></div>
+      </div>
+      ${familyReview(family,opened.has(key),link,data.fx.rates.CNY)}
+    </article>`;
   }).join('');
+  gallery.restoreThumbnails();
+  const toggle = $('#all-reviews');
+  const allOpen = () => !cards.querySelector('.family-review:not([open])');
+  const updateLabel = () => { toggle.textContent = allOpen() ? 'SWOT 모두 접기' : 'SWOT 모두 보기'; };
+  const reviews = cards.querySelectorAll('.family-review');
+  reviews.forEach(review=>review.ontoggle=updateLabel);
+  toggle.onclick = () => {
+    const open = !allOpen();
+    reviews.forEach(review=>review.open=open);
+    updateLabel();
+  };
+  updateLabel();
 }
 
 export function renderPlaces(options,base,link) {
@@ -135,7 +128,7 @@ export function renderPlaces(options,base,link) {
   const button = $('#more-places');
   button.textContent = `명소 ${list.length - 4}곳 더 보기`;
   button.onclick = () => {
-    const expand = !!$('#place-cards [hidden]');
+    const expand = !!$('#place-cards .place-card[hidden]');
     document.querySelectorAll('.place-card').forEach((card,i)=> { card.hidden = i>=4 && !expand; });
     button.textContent = expand?'접기':`명소 ${list.length - 4}곳 더 보기`;
     if (!expand) $('#places').scrollIntoView();

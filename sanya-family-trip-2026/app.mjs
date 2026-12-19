@@ -72,7 +72,7 @@ function renderSummary(options, result) {
     : `${stops[0].name}에서 ${stops[0].nights}박을 보내고 ${stops[1].date.split(' ')[0]}에 ${stops[1].name}에 체크인합니다. 이날은 외출 없이 아이들의 낮잠 시간을 비워 둡니다.`;
   stops.forEach((t,i)=>{
     const slot = i?'second':'first';
-    $('#'+slot+'-pic').innerHTML = `${photo(t.key,0,true)}<span>${i?'두 번째':'첫'} 숙소</span>`;
+    $('#'+slot+'-pic').innerHTML = `${photo(t.key,{eager:true})}<span>${i?'두 번째':'첫'} 숙소</span>`;
     $('#'+slot+'-label').innerHTML = `${t.date} <b>${t.nights}박</b>`;
   });
   const subtotal = pattern => result.lines.filter(l=>pattern.test(l.id)).reduce((s,l)=>s+l.amount,0);
@@ -375,7 +375,7 @@ try{
   const params=new URLSearchParams(location.search);
   if(/^[0-5]$/.test(params.get('day')))dayIndex=+params.get('day');
   mountPhotos([...pics,...sights],link);
-  $('#cover-photo').innerHTML=photo('wuzhizhou',0,true)+`<span>우즈저우다오 &nbsp; / &nbsp; 사진 ${pics.length+sights.length}장</span>`;
+  $('#cover-photo').innerHTML=photo('all',{eager:true});
   renderContent();setupChecks();
   updateMap=setupMap(geo,extra,link,toast);
   exchange=setupExchange(original,bank,link,value=>{data=value;if(document.body.dataset.ready==='true')updateCosts();});

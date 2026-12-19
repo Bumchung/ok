@@ -12,7 +12,8 @@
 
 - 조사한 여섯 호텔 중 다섯 곳에서 서로 다른 두 곳을 고릅니다. 숙소 순서나 이동일을 바꾸면 가족별 예산과 날짜별 일정이 바뀝니다.
 - 첫 숙소와 두 번째 숙소를 지도에 표시합니다. 호텔 식당과 쇼핑몰 안의 가게는 건물 위치를 사용하며 거리순 정렬은 직선거리 기준입니다.
-- 사진을 누르면 큰 화면과 출처가 나옵니다. 로즈우드 카드에는 인근 해안 사진을 넣고 호텔 외관과 수영장은 공식 사진에 직접 연결했습니다.
+- [호텔 5곳 비교](https://bumchung.github.io/ok/sanya-family-trip-2026/#hotels)에는 6살과 2살이 즐길 활동을 따로 적었습니다. SWOT을 열면 두 가족이 같이 놀거나 나눠 움직일 때의 장단점과 공식 안내가 나옵니다.
+- 사진 63장을 카드에서 바로 밀거나 화살표로 넘길 수 있습니다. 사진을 누르면 큰 화면과 출처가 나옵니다. 로즈우드 카드에는 인근 해안 사진을 넣고 호텔 외관과 수영장은 공식 사진에 직접 연결했습니다.
 - ‘일정 공유’는 선택한 조건과 적용 환율을 링크로 복사합니다. 준비 항목은 그 기기의 브라우저에 저장합니다.
 
 ## 가격을 읽는 법
@@ -120,7 +121,7 @@ python3 tools/verify-browser.py --reference
 | `budget-core.mjs` | 순수 예산 계산 |
 | `tools/build-data.mjs` | 원자료 정규화와 환율 적용 |
 | `budget-core.test.mjs`, `tests/fixtures/` | 계산과 자료 재수집에 대한 회귀 검사 |
-| `map.mjs`, `guide.mjs`, `venues.mjs` | 지도, 호텔, 사진과 주변 장소 |
+| `map.mjs`, `guide.mjs`, `venues.mjs`, `gallery.mjs`, `families.mjs` | 지도, 호텔, 사진과 주변 장소 |
 | `exchange.mjs` | 기준환율 추이와 국내 현찰가 |
 | `travel-content.mjs`, `days.mjs`, `places.mjs` | 경로, 일정, 체크리스트, 기후와 명소 |
 | `research/VERIFIED-SOURCES.md` | 여행 문구의 출처와 확인 범위 |

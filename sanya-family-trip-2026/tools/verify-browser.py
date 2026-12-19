@@ -29,6 +29,67 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+def swipe(page, photo, touch, direction):
+    box = photo.bounding_box()
+    x = box["x"] + box["width"] * (0.5 - direction * 0.2)
+    y = box["y"] + box["height"] / 2
+    dx = direction * box["width"] * 0.4
+    if not touch:
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + dx, y, steps=6)
+        page.mouse.up()
+        return
+    session = page.context.new_cdp_session(page)
+    try:
+        for step in range(7):
+            session.send("Input.dispatchTouchEvent", {
+                "type": "touchMove" if step else "touchStart",
+                "touchPoints": [{"x": x + dx * step / 6, "y": y}],
+            })
+        session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    finally:
+        session.detach()
+
+
+def check_gallery(page, output, width):
+    touch = width == 390
+    card = page.locator('[data-hotel="atlantis"] .gallery')
+    photo = card.locator('.photo')
+    viewer = page.locator('#viewer')
+    large = viewer.locator('.gallery')
+    photo.evaluate("el => el.scrollIntoView({block:'center', behavior:'instant'})")
+    assert card.get_attribute('data-index') == '0'
+    swipe(page, photo, touch, -1)
+    assert card.get_attribute('data-index') == '1' and not viewer.is_visible(), 'Swipe must advance without opening'
+    photo.tap() if touch else photo.click()
+    viewer.wait_for(state='visible', timeout=3000)
+    assert large.get_attribute('data-index') == '1'
+    swipe(page, viewer.locator('#picture'), touch, 1)
+    assert large.get_attribute('data-index') == card.get_attribute('data-index') == '0'
+    page.keyboard.press('ArrowRight')
+    assert large.get_attribute('data-index') == '1'
+    page.keyboard.press('ArrowLeft')
+    assert large.get_attribute('data-index') == card.get_attribute('data-index') == '0'
+    viewer.locator('img[data-side="0"]').evaluate('img => img.decode()')
+    page.screenshot(path=str(output / f'viewer-{width}.png'), animations='disabled')
+    viewer.locator('#view-all').click()
+    assert large.get_attribute('data-gallery') == 'all'
+    thumbs = large.locator('.thumbs img')
+    count = thumbs.count()
+    assert count == page.locator('#photo-credits li').count() and count > 22
+    thumbs.evaluate_all("""imgs => Promise.all(imgs.map(img => {
+        img.loading = 'eager';
+        return img.decode();
+    }))""")
+    page.keyboard.press('Home')
+    assert large.get_attribute('data-index') == '0'
+    page.keyboard.press('Escape')
+    viewer.wait_for(state='hidden', timeout=3000)
+    assert card.get_attribute('data-index') == '0'
+    return count
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default=str(Path(tempfile.gettempdir()) / "sanya-page-evidence"))
@@ -50,7 +111,7 @@ def main():
             with (output / "chrome.log").open("w") as log:
                 process = subprocess.Popen([
                     "python3", str(SUPERVISOR), "--timeout", "120", "--", CHROME,
-                    "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+                    "--headless=new", "--disable-gpu", "--disable-quic", "--no-first-run", "--no-default-browser-check",
                     "--disable-features=MacAppCodeSignClone", "--remote-debugging-port=0",
                     f"--user-data-dir={profile}", "about:blank",
                 ], stdout=log, stderr=log)
@@ -69,7 +130,7 @@ def main():
                     with sync_playwright() as playwright:
                         browser = playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{port}")
                         for width, height in [(1280, 900), (390, 844)]:
-                            context = browser.new_context(viewport={"width": width, "height": height}, locale="ko-KR", timezone_id="Asia/Seoul")
+                            context = browser.new_context(viewport={"width": width, "height": height}, locale="ko-KR", timezone_id="Asia/Seoul", has_touch=width == 390)
                             page = context.new_page()
                             errors = []
                             page.on("pageerror", lambda error: errors.append(str(error)))
@@ -87,6 +148,7 @@ def main():
                                 page.locator('#'+section).evaluate('el=>el.scrollIntoView()')
                                 page.wait_for_timeout(130)
                                 page.screenshot(path=str(output / f'{section}-{width}.png'))
+                            photo_count = check_gallery(page, output, width)
                             page.evaluate('window.scrollTo(0,0)')
                             page.evaluate(f"async () => {{ {assertions} }}")
                             page.evaluate("""async () => {
@@ -115,6 +177,12 @@ def main():
                             page.locator("#budget").screenshot(path=str(output / f"sanya-budget-{width}.png"))
                             page.locator("#places").screenshot(path=str(output / f"sanya-places-{width}.png"))
                             page.locator("#ritz-crib-check").screenshot(path=str(output / f"sanya-ritz-{width}.png"))
+                            card = page.locator('[data-hotel="atlantis"]')
+                            review = card.locator('details.family-review')
+                            review.evaluate('el => el.open = true')
+                            card.screenshot(path=str(output / f"swot-{width}.png"), animations='disabled')
+                            review.evaluate('el => el.open = false')
+                            card.screenshot(path=str(output / f"hotel-{width}.png"), animations='disabled')
                             page.select_option("#hotel", "ritz")
                             page.select_option("#basis", "official")
                             page.locator("#rooms").evaluate("details => { details.open=true; }")
@@ -125,7 +193,11 @@ def main():
                             capture_style.evaluate("element => element.remove()")
                             if width == 1280:
                                 (output / 'links.json').write_text(json.dumps(page.locator('main a').evaluate_all('els => els.map(a=>[a.innerText, a.href])'),ensure_ascii=False))
+                                reviews = page.locator('.hotel-card details.family-review')
+                                assert reviews.count() == 5
+                                reviews.evaluate_all('els => els.forEach(el => el.open = true)')
                                 (output / "page-text.txt").write_text(page.locator("body").inner_text())
+                                reviews.evaluate_all('els => els.forEach(el => el.open = false)')
                                 checked_copy = page.evaluate("""() => [...document.querySelectorAll(
                                     '#recommendation-title, #hero-basis, .route-price-table, #ritz-room-gap, #fx-note, #places-title, .place-card'
                                 )].map(element => {
@@ -137,7 +209,7 @@ def main():
                                     return copy.textContent;
                                 }).join('\\n\\n')""")
                                 (output / "source-check.txt").write_text(checked_copy)
-                            report["viewports"].append({"width": width, "height": height, "horizontalOverflow": overflow, "consoleErrors": errors, "assertionsPassed": True})
+                            report["viewports"].append({"width": width, "height": height, "horizontalOverflow": overflow, "consoleErrors": errors, "assertionsPassed": True, "decodedPhotos": photo_count, "swipe": "touch" if width == 390 else "mouse"})
                             context.close()
                         if args.reference:
                             context = browser.new_context(viewport={"width": 1280, "height": 900})
