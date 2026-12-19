@@ -4,7 +4,7 @@ import { readFile, mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildData, buildFromFiles, normalizeFx, parseJSONL, FALLBACK_FX } from './tools/build-data.mjs';
-import { calculateBudget, compareRoutes, priceRange, selectPrice, ritzRoomPriceGap, MISSING_PRICE } from './budget-core.mjs';
+import { DEFAULT_TRIP, TRIP_HOTELS, stayPlan, withCnyRate, calculateBudget, compareRoutes, priceRange, selectPrice, ritzRoomPriceGap, MISSING_PRICE } from './budget-core.mjs';
 
 const fixture = parseJSONL(await readFile(new URL('tests/fixtures/base.jsonl', import.meta.url), 'utf8'));
 const secondPass = parseJSONL(await readFile(new URL('tests/fixtures/second-pass.jsonl', import.meta.url), 'utf8'));
@@ -393,4 +393,193 @@ test('real research builds from disk with every required flight, hotel, and budg
       }
     }
   } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test('two distinct shortlisted hotels divide the Sanya nights; the Hong Kong night stays separate', () => {
+  assert.deepEqual(stayPlan(), [{ key: 'atlantis', nights: 2 }, { key: 'mandarin', nights: 3 }]);
+  assert.deepEqual(stayPlan({ ...DEFAULT_TRIP, route: 'HK' }), [{ key: 'atlantis', nights: 2 }, { key: 'mandarin', nights: 2 }]);
+  assert.deepEqual(stayPlan({ hotel: 'ritz' }), [{ key: 'ritz', nights: 5 }]);
+  const comparison = compareRoutes(data, { ...DEFAULT_TRIP, firstNights: 4 });
+  assert.equal(comparison.DIRECT.lowest.options.firstNights, 4);
+  assert.equal(comparison.HK.lowest.options.firstNights, 3);
+  assert.equal(line(comparison.HK.lowest, 'sanya-hotel-2').nights, 1);
+  assert.equal(line(comparison.HK.lowest, 'disney-hotel').amount, line(calculateBudget(data, { route: 'HK' }), 'disney-hotel').amount);
+  assert.equal(calculateBudget(data, { ...DEFAULT_TRIP, firstNights: -1 }).options.firstNights, 1);
+  assert.throws(() => calculateBudget(data, { ...DEFAULT_TRIP, secondHotel: 'atlantis' }), /다른/);
+  for (const key of ['parkhyatt', 'unlisted']) {
+    assert.throws(() => calculateBudget(data, { ...DEFAULT_TRIP, secondHotel: key }), /호텔/);
+    assert.throws(() => calculateBudget(data, { ...DEFAULT_TRIP, hotel: key }), /호텔/);
+  }
+  assert.equal(line(calculateBudget(data), 'hotel-transfer'), undefined);
+});
+
+test('stay estimates retain the original room, party, quote and source in either position', () => {
+  const normalized = buildData([...fixture, ...familyRooms], fixtureFx);
+  for (const [hotel, secondHotel] of [['atlantis', 'ritz'], ['ritz', 'atlantis']]) {
+    const budget = calculateBudget(normalized, { hotel, secondHotel, firstNights: 2, basis: 'official' });
+    const atlantis = line(budget, hotel === 'atlantis' ? 'sanya-hotel' : 'sanya-hotel-2');
+    assert.equal(atlantis.fullAmount, 12000);
+    assert.equal(atlantis.fullNights, 5);
+    assert.equal(atlantis.amount, 12000 * (hotel === 'atlantis' ? 2 : 3) / 5);
+    assert.ok(atlantis.estimate && !atlantis.missingPrice);
+    assert.ok(atlantis.notes.some((note) => note.includes('4인 기준')));
+    assert.match(atlantis.notes[0], /12,000원.*5박.*추정/);
+    assert.equal(atlantis.sourceUrl, 'https://example.com/HT-SANYA_atlantis_S5_P2_official');
+    const ritz = line(budget, hotel === 'ritz' ? 'sanya-hotel' : 'sanya-hotel-2', 'P2');
+    assert.equal(ritz.hotelKey, 'ritz');
+    assert.equal(ritz.originalCurrency, 'CNY');
+    assert.equal(ritz.originalAmount * fixtureFx.rates.CNY, ritz.fullAmount);
+    assert.match(ritz.roomDifferenceNote, /2베드룸/);
+  }
+});
+
+test('missing second quote preserves estimated fallbacks and partial totals', () => {
+  const fallback = line(calculateBudget(data, DEFAULT_TRIP), 'sanya-hotel-2');
+  assert.equal(fallback.missingPrice, true);
+  assert.equal(fallback.amount, Math.round(fallback.fullAmount * 3 / 5));
+  assert.equal(fallback.complete, true);
+  const incomplete = calculateBudget(data, { ...DEFAULT_TRIP, secondHotel: 'edition' });
+  assert.equal(line(incomplete, 'sanya-hotel-2').complete, false);
+  assert.equal(incomplete.complete, false);
+  assert.equal(line(incomplete, 'sanya-hotel-2').fullAmount, null);
+});
+
+test('breakfast follows each stay and the gala follows the final hotel', () => {
+  const extras = fixture.filter(row => row.query_id === 'HT-SANYA' && row.item_key === 'atlantis')
+    .map(row => ({ ...row, row_id: row.row_id.replace('atlantis', 'ritz'), item_key: 'ritz', breakfast_coverage: 'adults_child_extra', breakfast_child_price: 75, breakfast_child_currency: 'CNY' }));
+  const normalized = buildData([...fixture, ...extras], fixtureFx);
+  for (const [hotel, secondHotel, extraDays] of [['atlantis', 'ritz', 3], ['ritz', 'atlantis', 2]]) {
+    const budget = calculateBudget(normalized, { hotel, secondHotel, firstNights: 2, breakfast: false, gala: true });
+    const included = calculateBudget(normalized, { hotel: 'atlantis', breakfast: false });
+    const last = calculateBudget(normalized, { hotel: secondHotel, gala: true });
+    assert.equal(line(budget, 'meals').amount - line(included, 'meals').amount, 75 * extraDays * fixtureFx.rates.CNY);
+    assert.equal(line(budget, 'gala').amount, line(last, 'gala').amount);
+  }
+});
+
+test('hotel transfer is one editable allowance shared between families, distinct from airport transfers', () => {
+  const defaults = calculateBudget(data, DEFAULT_TRIP);
+  const free = calculateBudget(data, { ...DEFAULT_TRIP, transferCNY: 0 });
+  for (const party of ['P1', 'P2']) {
+    const transfer = line(defaults, 'hotel-transfer', party);
+    assert.equal(transfer.amount, 150 * fixtureFx.rates.CNY);
+    assert.ok(transfer.estimate);
+    assert.equal(line(free, 'hotel-transfer', party).amount, 0);
+    assert.equal(line(free, 'transfers', party).amount, line(defaults, 'transfers', party).amount);
+  }
+  assert.equal(defaults.total - free.total, 300 * fixtureFx.rates.CNY);
+  const custom = calculateBudget(data, { ...DEFAULT_TRIP, transferCNY: '72', view: 'P2' });
+  assert.equal(line(custom, 'hotel-transfer', 'P2').amount, 36 * fixtureFx.rates.CNY);
+  assert.equal(custom.total, free.families.P2.total + 36 * fixtureFx.rates.CNY);
+  const odd = calculateBudget(data, { ...DEFAULT_TRIP, transferCNY: 1.01 });
+  assert.equal(odd.total - free.total, 101);
+  for (const transferCNY of [-1, Infinity, 'invalid']) {
+    assert.throws(() => calculateBudget(data, { ...DEFAULT_TRIP, transferCNY }), /예비비/);
+  }
+});
+
+test('all shortlisted ordered pairs reconcile against real full-stay rows for both routes and bases', async () => {
+  const real = JSON.parse(await readFile(new URL('data/prices.json', import.meta.url), 'utf8'));
+  assert.equal(TRIP_HOTELS.length, 5);
+  for (const hotel of TRIP_HOTELS) for (const secondHotel of TRIP_HOTELS) {
+    if (hotel === secondHotel) continue;
+    for (const [route, nights] of [['DIRECT', 5], ['HK', 4]]) for (let firstNights = 1; firstNights < nights; firstNights++) {
+      const options = { hotel, secondHotel, route, firstNights };
+      const range = priceRange(real, options);
+      const totals = [];
+      for (const basis of ['lowest', 'official']) {
+        const budget = calculateBudget(real, { ...options, basis });
+        assert.ok(budget.complete);
+        assert.equal(budget.total, budget.families.P1.total + budget.families.P2.total);
+        totals.push(budget.total);
+        for (const party of ['P1', 'P2']) {
+          const family = budget.families[party];
+          assert.equal(family.total, family.lines.reduce((sum, item) => sum + item.amount, 0));
+          for (const [id, key, days] of [['sanya-hotel', hotel, firstNights], ['sanya-hotel-2', secondHotel, nights - firstNights]]) {
+            const stay = line(budget, id, party);
+            const original = real.rows.find(row => row.rowId === stay.rowId);
+            assert.equal(original.itemKey, key);
+            assert.equal(original.stayId, 'S' + nights);
+            assert.equal(stay.amount, Math.round(original.amountKRW * days / nights));
+            assert.equal(stay.sourceUrl, original.url);
+            assert.equal(stay.capturedAt, original.capturedAt);
+            assert.equal(stay.roomName, original.roomName);
+            assert.equal(stay.estimate, true);
+            if (key === 'ritz' && party === 'P2' && basis === 'lowest') assert.match(stay.roomDifferenceNote, /유아용 침대/);
+          }
+        }
+      }
+      assert.equal(range.min, Math.min(...totals));
+      assert.equal(range.max, Math.max(...totals));
+    }
+  }
+});
+
+test('manual yuan conversions use the original currency amounts and preserve source data and other rates', async () => {
+  const real = JSON.parse(await readFile(new URL('data/prices.json', import.meta.url), 'utf8'));
+  const original = structuredClone(real);
+  const adjusted = withCnyRate(withCnyRate(real, 250), '199.75');
+  assert.notEqual(adjusted, real);
+  assert.deepEqual(real, original);
+  assert.deepEqual(adjusted.fx, {
+    ...real.fx, rates: { ...real.fx.rates, CNY: 199.75 }, originalCnyRate: real.fx.rates.CNY, manualCnyRate: true
+  });
+  for (const [index, row] of adjusted.rows.entries()) {
+    const before = real.rows[index];
+    const expected = before.currency === 'CNY' && before.status === 'ok' && Number.isFinite(before.amount)
+      ? Math.round(before.amount * 199.75) : before.amountKRW;
+    assert.deepEqual(row, { ...before, amountKRW: expected, lowestForItem: row.lowestForItem });
+  }
+  const reset = withCnyRate(adjusted, real.fx.rates.CNY);
+  assert.equal(reset.fx.manualCnyRate, false);
+  assert.deepEqual(reset.rows, real.rows);
+  assert.deepEqual(calculateBudget(reset, DEFAULT_TRIP), calculateBudget(real, DEFAULT_TRIP));
+});
+
+test('a changed CNY rate can switch the lowest seller without changing the official offer', async () => {
+  const real = JSON.parse(await readFile(new URL('data/prices.json', import.meta.url), 'utf8'));
+  const adjusted = withCnyRate(real, 250);
+  const query = { queryId: 'HT-SANYA', itemKey: 'atlantis', party: 'P2', stayId: 'S5', basis: 'lowest' };
+  assert.equal(selectPrice(real, query).currency, 'CNY');
+  const lowest = selectPrice(adjusted, query);
+  assert.equal(lowest.currency, 'KRW');
+  assert.equal(lowest.lowestForItem, true);
+  assert.equal(line(calculateBudget(adjusted, DEFAULT_TRIP), 'sanya-hotel', 'P2').amount, Math.round(lowest.amount * 2 / 5));
+  const official = selectPrice(adjusted, { ...query, basis: 'official' });
+  assert.equal(official.lowestForItem, false);
+  assert.equal(official.amountKRW, official.amount * 250);
+  const gap = ritzRoomPriceGap(adjusted);
+  assert.equal(gap.gapKRW, (gap.suite.amount - gap.standard.amount) * 250);
+});
+
+test('manual CNY rates update both families, meals and ground allowances, leaving non-yuan lines unchanged', async () => {
+  const real = JSON.parse(await readFile(new URL('data/prices.json', import.meta.url), 'utf8'));
+  const adjusted = withCnyRate(real, 220);
+  for (const route of ['DIRECT', 'HK']) {
+    const options = { ...DEFAULT_TRIP, route, basis: 'official', gala: true, breakfast: false };
+    const before = calculateBudget(real, options);
+    const after = calculateBudget(adjusted, options);
+    for (const party of ['P1', 'P2']) {
+      const family = after.families[party];
+      for (const item of family.lines) {
+        const old = line(before, item.id, party);
+        if (['meals', 'hotel-transfer', 'transfers', 'sanya-hotel'].includes(item.id)) assert.ok(item.amount > old.amount, item.id);
+        else assert.equal(item.amount, old.amount, item.id);
+      }
+      assert.equal(family.total, family.lines.reduce((sum, item) => sum + item.amount, 0));
+    }
+    assert.equal(line(after, 'hotel-transfer').amount, 150 * 220);
+    assert.equal(after.total, after.families.P1.total + after.families.P2.total);
+    assert.equal(after.total, compareRoutes(adjusted, options)[route].official.total);
+  }
+});
+
+test('invalid manual CNY rates fail without overwriting source amounts', () => {
+  for (const value of [0, -1, Infinity, NaN, null, false, true, '', ' ', 'bad', '0xFA', [], {}]) {
+    assert.throws(() => withCnyRate(data, value), RangeError);
+  }
+  const failed = { ...data.rows[0], currency: 'CNY', status: 'blocked', amount: 120, amountKRW: null };
+  const missing = { ...failed, status: 'ok', amount: null };
+  const adjusted = withCnyRate({ ...data, rows: [failed, missing] }, 215);
+  assert.ok(adjusted.rows.every(row => row.amountKRW === null && !row.lowestForItem));
 });

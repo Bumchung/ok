@@ -33,6 +33,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default=str(Path(tempfile.gettempdir()) / "sanya-page-evidence"))
     parser.add_argument("--reference", action="store_true")
+    parser.add_argument("--live", action="store_true", help="Verify the published site")
     args = parser.parse_args()
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
@@ -40,6 +41,8 @@ def main():
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     base = f"http://127.0.0.1:{server.server_port}"
+    if args.live:
+        base = "https://bumchung.github.io/ok"
     assertions = (PAGE / "e2e-assertions.js").read_text()
     report = {"viewports": [], "source": "HTTP + Chrome + e2e-assertions.js"}
     try:
@@ -70,11 +73,38 @@ def main():
                             page = context.new_page()
                             errors = []
                             page.on("pageerror", lambda error: errors.append(str(error)))
-                            page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
-                            page.goto(f"{base}/{PAGE.name}/", wait_until="networkidle")
-                            page.wait_for_function("document.body.dataset.ready === 'true'")
+                            page.on("console", lambda message: errors.append(message.text + str(message.location)) if message.type == "error" else None)
+                            url = f"{base}/{PAGE.name}/" + ("#budget" if args.live else "")
+                            page.goto(url, wait_until="networkidle")
+                            page.wait_for_function("document.body.dataset.ready", timeout=8000)
+                            if errors or page.locator('body').get_attribute('data-ready')!='true':
+                                raise AssertionError(f'Page init: {errors}')
+                            if args.live:
+                                start = page.locator('#budget').bounding_box()['y']
+                                assert 0 <= start <= 110, f"Budget anchor at {start}"
                             page.screenshot(path=str(output / f"sanya-initial-{width}.png"), full_page=False)
+                            for section in ['budget','exchange','hotels','map','itinerary','places']:
+                                page.locator('#'+section).evaluate('el=>el.scrollIntoView()')
+                                page.wait_for_timeout(130)
+                                page.screenshot(path=str(output / f'{section}-{width}.png'))
+                            page.evaluate('window.scrollTo(0,0)')
                             page.evaluate(f"async () => {{ {assertions} }}")
+                            page.evaluate("""async () => {
+                              for (const img of document.querySelectorAll('img')) img.loading='eager';
+                              await Promise.all(Array.from(document.images, img => img.decode()));
+                            }""")
+                            page.locator('#reload-fx').click()
+                            page.wait_for_function("!document.getElementById('reload-fx').disabled", timeout=12000)
+                            assert page.locator('#series-actions').is_visible(), page.locator('#fx-status').inner_text()
+                            page.locator('#latest-rate').click()
+                            page.locator('#bank-series').click()
+                            page.select_option('#firstNights','3')
+                            assert 'ECB' in page.locator('#rate-now').inner_text()
+                            page.locator('#reset-budget').click()
+                            page.select_option('#secondHotel','edition')
+                            page.locator('#map').evaluate('el=>el.scrollIntoView()')
+                            page.screenshot(path=str(output / f"neighbors-{width}.png"))
+                            page.locator('#reset-budget').click()
                             overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
                             if errors or overflow > 0:
                                 raise AssertionError(f"{width}px: errors={errors}, overflow={overflow}")
@@ -87,12 +117,14 @@ def main():
                             page.locator("#ritz-crib-check").screenshot(path=str(output / f"sanya-ritz-{width}.png"))
                             page.select_option("#hotel", "ritz")
                             page.select_option("#basis", "official")
+                            page.locator("#rooms").evaluate("details => { details.open=true; }")
                             page.locator("#room-summary").screenshot(path=str(output / f"sanya-room-difference-{width}.png"))
                             page.locator("#reset-budget").click()
                             if width == 390:
                                 page.screenshot(path=str(output / "sanya-full-390.png"), full_page=True)
                             capture_style.evaluate("element => element.remove()")
                             if width == 1280:
+                                (output / 'links.json').write_text(json.dumps(page.locator('main a').evaluate_all('els => els.map(a=>[a.innerText, a.href])'),ensure_ascii=False))
                                 (output / "page-text.txt").write_text(page.locator("body").inner_text())
                                 checked_copy = page.evaluate("""() => [...document.querySelectorAll(
                                     '#recommendation-title, #hero-basis, .route-price-table, #ritz-room-gap, #fx-note, #places-title, .place-card'

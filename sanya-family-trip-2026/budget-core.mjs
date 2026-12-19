@@ -1,4 +1,6 @@
 export const DEFAULT_OPTIONS = Object.freeze({ route: 'DIRECT', hotel: 'atlantis', basis: 'lowest', disneyHotel: 'explorers', infant: false, breakfast: true, gala: false, meals: 'basic', view: 'total' });
+export const TRIP_HOTELS = Object.freeze(['atlantis', 'mandarin', 'ritz', 'rosewood', 'edition']);
+export const DEFAULT_TRIP = Object.freeze({ ...DEFAULT_OPTIONS, secondHotel: 'mandarin', firstNights: 2, transferCNY: 300 });
 export const MISSING_PRICE = '가격 못 얻음 — 추정치 사용';
 const round = (value) => Math.round(value);
 const won = (value) => `${round(value).toLocaleString('ko-KR')}원`;
@@ -9,6 +11,43 @@ const validPrice = (row) => row.status === 'ok' && Number.isFinite(row.amountKRW
 const matches = (row, query) => ['queryId', 'itemKey', 'stayId'].every((key) => query[key] === undefined || row[key] === query[key]);
 const permittedProduct = (row) => !row.budgetExclusionReasons?.length;
 const twoBedroom = (roomName) => /(?:2|two)[-\s]*(?:베드룸|bedrooms?)/i.test(roomName ?? '');
+const sanyaNights = (route) => route === 'HK' ? 4 : 5;
+
+export function withCnyRate(data, rate) {
+  const value = typeof rate === 'string' && /^\d*\.?\d+$/.test(rate.trim()) ? Number(rate) : rate;
+  if (!Number.isFinite(value) || value <= 0) throw new RangeError('1위안당 원화 환율은 0보다 큰 숫자로 입력해 주세요.');
+  const originalCnyRate = data.fx.originalCnyRate ?? data.fx.rates.CNY;
+  const fx = { ...data.fx, rates: { ...data.fx.rates, CNY: value }, originalCnyRate, manualCnyRate: value !== originalCnyRate };
+
+  // Keep the same comparison groups as tools/build-data.mjs, including ties across currencies.
+  const group = (row) => JSON.stringify([row.queryId, row.itemKey, row.stayId, row.party, row.infantParty]);
+  const lowest = new Map();
+  const rows = data.rows.map((source) => {
+    const row = { ...source };
+    if (row.currency === 'CNY' && row.status === 'ok' && Number.isFinite(row.amount)) {
+      row.amountKRW = round(row.amount * value);
+      if (!Number.isSafeInteger(row.amountKRW)) throw new RangeError('환율을 적용한 금액이 너무 큽니다.');
+    }
+    if (validPrice(row)) {
+      const key = group(row);
+      lowest.set(key, Math.min(lowest.get(key) ?? Infinity, row.amountKRW));
+    }
+    return row;
+  });
+  for (const row of rows) row.lowestForItem = validPrice(row) && row.amountKRW === lowest.get(group(row));
+  return { ...data, fx, rows };
+}
+
+export function stayPlan(options = DEFAULT_TRIP) {
+  const { route, hotel, secondHotel, firstNights } = { ...DEFAULT_OPTIONS, ...options };
+  const nights = sanyaNights(route);
+  if (secondHotel == null) return [{ key: hotel, nights }];
+  if (![hotel, secondHotel].every((key) => TRIP_HOTELS.includes(key))) throw new Error('지원하지 않는 호텔입니다.');
+  if (hotel === secondHotel) throw new Error('첫 숙소와 다른 호텔을 골라 주세요.');
+  const requested = Math.trunc(firstNights);
+  const first = Number.isFinite(requested) ? Math.max(1, Math.min(nights - 1, requested)) : DEFAULT_TRIP.firstNights;
+  return [{ key: hotel, nights: first }, { key: secondHotel, nights: nights - first }];
+}
 
 export function selectPrice(data, query) {
   const compare = (a, b) => a.amountKRW - b.amountKRW || Number(b.party === query.party) - Number(a.party === query.party) || orderByPrice(a, b);
@@ -20,7 +59,7 @@ export function selectPrice(data, query) {
       if (query.basis === 'official' && own.some((row) => row.official)) candidates = own;
       else if (query.basis === 'official' && reusable.some((row) => row.official)) candidates = reusable;
       else if (query.basis === 'official') candidates = own.some((row) => row.eligibleForBudget) ? own : reusable;
-      // 최저가 기준: 3인 가족은 4인으로 조회한 같은 호텔 값보다 비쌀 수 없으므로 둘 중 낮은 값을 쓰고, P2 값이면 재사용 표시를 붙인다.
+      // 최저가 기준에서는 두 인원으로 조회한 값 중 낮은 쪽을 쓰고 P2 값이면 재사용 표시를 붙인다.
       else candidates = [...own, ...reusable];
     } else if (own.length) candidates = own;
     else candidates = candidates.filter((row) => !row.party && !query.queryId.startsWith('FL'));
@@ -56,7 +95,7 @@ function selectedLine(id, label, selected, party) {
     sourceUrl: selected.url, capturedAt: selected.capturedAt, estimate: Boolean(selected.missingPrice), missingPrice: Boolean(selected.missingPrice),
     notes: unique([
       selected.missingPrice ? `${MISSING_PRICE}: ${won(selected.amountKRW)}. ${selected.fallbackReason}` : '',
-      selected.reusedParty ? '4인 기준 값을 그대로 씀 — 3인이면 같거나 낮음. 3인 전용 견적이 아닙니다.' : '',
+      selected.reusedParty ? '4인 기준 값을 그대로 씀 — 3인 요금은 예약 전에 확인하세요.' : '',
       selected.roomName ? `객실: ${selected.roomName}` : selected.queryId.startsWith('HT') ? '객실명 미확인' : '',
       ...selected.conditions, selected.notes
     ]), roomName: selected.roomName, rowId: selected.rowId, complete: true
@@ -113,13 +152,13 @@ function flightLine(data, options, party, queryId, label) {
 function hotelLine(data, options, party, disney = false) {
   const queryId = disney ? 'HT-HKDL' : 'HT-SANYA';
   const itemKey = disney ? options.disneyHotel : options.hotel;
-  const nights = disney ? 1 : options.route === 'DIRECT' ? 5 : 4;
+  const nights = disney ? 1 : sanyaNights(options.route);
   const id = disney ? 'disney-hotel' : 'sanya-hotel';
   const label = disney ? '디즈니 호텔 1박' : `싼야 호텔 ${nights}박`;
   const selected = selectPrice(data, { queryId, itemKey, stayId: disney ? 'D1' : `S${nights}`, party, basis: options.basis });
   if (selected) {
     const line = selectedLine(id, label, selected, party);
-    line.notes.unshift(`객실 1개, ${nights}박 전체 금액입니다. 두 가족은 객실 2개를 각각 예약합니다.`);
+    if (disney || !options.secondHotel) line.notes.unshift(`객실 1개, ${nights}박 전체 금액입니다. 두 가족은 객실 2개를 각각 예약합니다.`);
     return { line, selected };
   }
   if (disney) {
@@ -131,6 +170,24 @@ function hotelLine(data, options, party, disney = false) {
   const reference = nightly.reduce((a, b) => a + b, 0);
   const amount = nights === 4 ? reference : reference + reference / 4;
   return { line: estimatedLine(data, id, label, amount, party, [`${MISSING_PRICE}: ${won(amount)}.`, `성인 2명 기준 과거 ${nightly.map(won).join(' + ')}${nights === 5 ? ' + 같은 4박 평균 1박' : ''}을 더한 예산입니다. 요청 인원과 객실의 예약가는 아닙니다.`], { missingPrice: true, roomName: '객실명 미확인' }), selected: null };
+}
+
+function sanyaStay(data, options, party, { key, nights }, index) {
+  const quote = hotelLine(data, { ...options, hotel: key }, party);
+  const { line, selected } = quote;
+  const fullNights = sanyaNights(options.route);
+  const fullAmount = line.complete ? line.amount : null;
+  Object.assign(line, { hotelKey: key, nights, fullNights, fullAmount, originalAmount: selected?.amount, originalCurrency: selected?.currency });
+  if (!options.secondHotel) return quote;
+
+  line.id = index === 0 ? 'sanya-hotel' : 'sanya-hotel-2';
+  line.label = `${data.hotels.find((item) => item.key === key).name} ${nights}박`;
+  if (line.complete) {
+    line.amount = round(fullAmount * nights / fullNights);
+    line.estimate = true;
+    line.notes.unshift(`객실 1개 기준 ${won(fullAmount)} ÷ ${fullNights}박 × ${nights}박 = ${won(line.amount)} (추정). 날짜별 요금과 연박 혜택, 조식 조건은 실제 숙박일로 다시 확인하세요.`);
+  }
+  return quote;
 }
 
 function disneyTickets(data, options, party) {
@@ -162,35 +219,40 @@ function disneyTickets(data, options, party) {
   return estimatedLine(data, 'disney-tickets', '디즈니 입장권', amount, party, [`${MISSING_PRICE}: 성인 2명 × HKD ${prices.adult} + 6살 1명 × HKD ${prices.child} = ${won(amount)}.`, '12/27 지정일 티켓의 확정 가격이 아닌 참고 예산입니다. 3세 미만은 무료이며 유아 탑승 선택과 별개입니다.'], { missingPrice: true, sourceUrl: data.estimates.disneyTicketSource });
 }
 
-function familyBudget(data, options, party) {
+function breakfastCost(data, options, { line, selected }) {
+  const { nights } = line;
+  const coverage = selected?.breakfastCoverage;
+  const rate = data.estimates.breakfastCNY[options.meals];
+  const prefix = options.secondHotel ? `[${line.label}] ` : '';
+  if (coverage === 'all') return { cost: 0, note: prefix + '조회한 객실 요금에 가족 조식이 포함돼 있어 따로 더하지 않았습니다.' };
+  if (coverage === 'adults_child_extra') {
+    const { breakfastChildAmount: extra, breakfastChildCurrency: currency } = selected;
+    return {
+      cost: extra * nights * data.fx.rates[currency] / data.fx.rates.CNY,
+      note: prefix + `6살 아이 조식비 ${currency} ${extra} × ${nights}회만 더했습니다.`
+    };
+  }
+  if (coverage === 'none') return { cost: rate * nights, note: prefix + `조식 불포함 객실로, 가족 조식비 CNY ${rate} × ${nights}회를 더했습니다.` };
+  if (!options.breakfast) return { cost: rate * nights, note: prefix + `조식 포함 인원이 확실하지 않아 가족 조식비 CNY ${rate} × ${nights}회를 예비비로 잡았습니다.` };
+  return { cost: 0, note: prefix + '가족 조식이 포함된다고 가정했습니다. 실제로는 추가 요금이 생길 수 있습니다.' };
+}
+
+function familyBudget(data, options, party, stays) {
   const family = data.parties[party];
-  const nights = options.route === 'DIRECT' ? 5 : 4;
+  const nights = sanyaNights(options.route);
   const lines = [];
   const flights = options.route === 'DIRECT'
     ? [flightLine(data, options, party, 'FL-DIRECT-RT', '항공: 인천 ↔ 싼야 왕복')]
     : [flightLine(data, options, party, 'FL-HK-ICN-HKG', '항공: 인천 → 홍콩'), flightLine(data, options, party, 'FL-HK-HKG-SYX', '항공: 홍콩 → 싼야'), flightLine(data, options, party, 'FL-HK-SYX-ICN', '항공: 싼야 → 인천')];
   lines.push(...flights.map((flight) => flight.line));
-  const hotel = hotelLine(data, options, party);
-  lines.push(hotel.line);
+  const hotels = stays.map((stay, index) => sanyaStay(data, options, party, stay, index));
+  lines.push(...hotels.map((hotel) => hotel.line));
   if (options.route === 'HK') { lines.push(hotelLine(data, options, party, true).line, disneyTickets(data, options, party)); }
 
   const baseMeals = data.estimates.mealsCNY[options.meals] * nights;
-  const coverage = hotel.selected?.breakfastCoverage ?? 'unknown';
-  let breakfast = 0;
-  const breakfastNotes = [];
-  if (coverage === 'all') breakfastNotes.push('선택 객실의 가족 조식이 포함돼 있어 조식을 중복으로 더하지 않습니다.');
-  else if (coverage === 'adults_child_extra') {
-    const extra = hotel.selected.breakfastChildAmount;
-    const currency = hotel.selected.breakfastChildCurrency;
-    breakfast = extra * nights * data.fx.rates[currency] / data.fx.rates.CNY;
-    breakfastNotes.push(`수집된 객실 조건에서 6살 조식은 ${currency} ${extra} × ${nights}회 별도입니다. 성인과 2살의 포함분은 더하지 않습니다.`);
-  } else if (coverage === 'none') {
-    breakfast = data.estimates.breakfastCNY[options.meals] * nights;
-    breakfastNotes.push(`선택 객실은 조식 불포함으로 수집돼 가족 조식 CNY ${data.estimates.breakfastCNY[options.meals]} × ${nights}회를 별도로 추정합니다. 확인된 불포함 조건이 조식 가정보다 우선합니다.`);
-  } else if (!options.breakfast) {
-    breakfast = data.estimates.breakfastCNY[options.meals] * nights;
-    breakfastNotes.push(`가족 조식 CNY ${data.estimates.breakfastCNY[options.meals]} × ${nights}회를 예비비로 넣었습니다. 포함 인원이 일부이거나 불명확하면 이 값이 실제 추가금보다 클 수 있습니다.`);
-  } else breakfastNotes.push('조식 인원 또는 포함 여부가 미확인인 객실은 가족 조식이 포함된다고 가정했습니다. 실제 추가금이 생길 수 있습니다.');
+  const breakfasts = hotels.map((hotel) => breakfastCost(data, options, hotel));
+  const breakfast = breakfasts.reduce((total, item) => total + item.cost, 0);
+  const breakfastNotes = breakfasts.map((item) => item.note);
   const hkMeals = options.route === 'HK' ? (family.adults * data.estimates.disneyMealHKD.adult + data.estimates.disneyMealHKD.child) * data.fx.rates.HKD : 0;
   lines.push(estimatedLine(data, 'meals', '식사', (baseMeals + breakfast) * data.fx.rates.CNY + hkMeals, party,
     [`싼야 점심과 저녁 CNY ${data.estimates.mealsCNY[options.meals]} × ${nights}일. 도착일과 출국일은 합쳐 하루분으로 잡은 가족 단위 추정치입니다.`, ...breakfastNotes,
@@ -199,6 +261,13 @@ function familyBudget(data, options, party) {
   const transferAmount = sanyaTransfer * 2 * data.fx.rates.CNY + (options.route === 'HK' ? data.estimates.transfers.hongkongHKD * 2 * data.fx.rates.HKD : 0);
   lines.push(estimatedLine(data, 'transfers', '공항 이동', transferAmount, party,
     [`싼야 공항 왕복은 가족별 차량 1대, 편도 CNY ${sanyaTransfer} × 2회로 추정합니다. 호텔 위치와 카시트 요금은 확인되지 않았습니다.`, ...(options.route === 'HK' ? [`홍콩 공항 ↔ 디즈니 호텔은 편도 HKD ${data.estimates.transfers.hongkongHKD} × 2회입니다.`] : [])]));
+  if (options.secondHotel) {
+    const total = round(options.transferCNY * data.fx.rates.CNY);
+    const share = party === 'P1' ? Math.ceil(total / 2) : Math.floor(total / 2);
+    lines.push(estimatedLine(data, 'hotel-transfer', '호텔 간 이동', share, party,
+      [`두 가족의 이동 예비비 CNY ${options.transferCNY}를 절반씩 나눴습니다. 실제 운임은 차량을 예약할 때 확인하고 예비비는 계산기에서 바꿀 수 있습니다.`],
+      { sourceLabel: '계산기에서 정한 예비비', sourceUrl: '#budget', capturedAt: null }));
+  }
   const uo = flights.find((flight) => flight.line.id === 'FL-HK-HKG-SYX');
   const bagsNeeded = options.route === 'HK' && uo?.selected?.checkedBagIncluded !== true;
   const bagAmount = bagsNeeded ? data.estimates.baggageHKD * 2 * data.fx.rates.HKD : 0;
@@ -209,10 +278,12 @@ function familyBudget(data, options, party) {
   lines.push(bagLine);
   const insurance = data.estimates.insuranceKRW.basic;
   lines.push(estimatedLine(data, 'insurance', '보험', insurance.adult * family.adults + insurance.child * family.children.length, party, [`6~7일 참고 보험료: 성인 ${won(insurance.adult)} × ${family.adults}명 + 어린이 ${won(insurance.child)} × ${family.children.length}명. 보장과 생년월일에 따른 실제 견적은 아닙니다.`]));
-  const galaRates = data.estimates.galaUSD[options.hotel] ?? data.estimates.galaUSD.ritz;
+  const lastHotel = stays.at(-1).key;
+  const galaHotel = data.estimates.galaUSD[lastHotel] ? lastHotel : 'ritz';
+  const galaRates = data.estimates.galaUSD[galaHotel];
   const gala = options.gala ? (galaRates.adult * family.adults + galaRates.child) * data.fx.rates.USD : 0;
   lines.push(estimatedLine(data, 'gala', '12/31 갈라 디너', gala, party,
-    options.gala ? [`${MISSING_PRICE}: ${won(gala)}. 2025년 ${data.estimates.galaUSD[options.hotel] ? data.hotels.find((item) => item.key === options.hotel)?.name : '리츠칼튼'} 참고가로 성인 USD ${galaRates.adult} × 2명 + 6살 USD ${galaRates.child}을 계산했습니다.`, '2026년 요금, 2살 요금과 의무 참석 여부는 미확인입니다. 평소 저녁 식비는 예비비로 유지했습니다.'] : ['선택하지 않아 0원입니다. 호텔이 갈라 참석을 의무로 정하면 추가됩니다.'],
+    options.gala ? [`${MISSING_PRICE} (${won(gala)}). ${galaHotel !== lastHotel ? '마지막 숙소의 요금을 알 수 없어 ' : ''}2025년 ${data.hotels.find((item) => item.key === galaHotel)?.name} 요금으로 계산했습니다. 성인 USD ${galaRates.adult} × 2명 + 6살 USD ${galaRates.child}.`, '2026년 요금, 2살 요금과 의무 참석 여부는 미확인입니다. 평소 저녁 식비는 예비비로 유지했습니다.'] : ['선택하지 않아 0원입니다. 호텔이 갈라 참석을 의무로 정하면 추가됩니다.'],
     { sourceUrl: data.estimates.galaSource, estimate: options.gala, missingPrice: options.gala }));
   return { label: family.label, total: sum(lines), lines, complete: lines.every((line) => line.complete), warnings: unique(lines.flatMap((line) => line.notes.filter((note) => note.includes(MISSING_PRICE)))) };
 }
@@ -220,24 +291,33 @@ function familyBudget(data, options, party) {
 export function calculateBudget(data, input = {}) {
   const options = { ...DEFAULT_OPTIONS, ...input };
   if (!['DIRECT', 'HK'].includes(options.route) || !['lowest', 'official'].includes(options.basis) || !['P1', 'P2', 'total'].includes(options.view) || !['basic', 'comfortable'].includes(options.meals)) throw new Error('지원하지 않는 계산 조건입니다.');
-  if (!data.hotels.some((item) => item.key === options.hotel) || !data.disneyHotels.some((item) => item.key === options.disneyHotel)) throw new Error('지원하지 않는 호텔입니다.');
-  const families = Object.fromEntries(['P1', 'P2'].map((party) => [party, familyBudget(data, options, party)]));
-  const p1Hotel = families.P1.lines.find((line) => line.id === 'sanya-hotel');
-  const p2Hotel = families.P2.lines.find((line) => line.id === 'sanya-hotel');
-  if (p1Hotel.rowId && p1Hotel.roomName && !/suite|스위트|미확인|unknown/i.test(p1Hotel.roomName) && twoBedroom(p2Hotel.roomName) && p1Hotel.amount !== p2Hotel.amount) {
-    p2Hotel.roomDifferenceNote = '우리 가족은 일반 객실, 김윤중 님 가족은 4인으로 조회된 2베드룸 스위트를 적용해 호텔비가 다릅니다.';
-  } else if (p2Hotel.rowId && !data.rows.find((row) => row.rowId === p2Hotel.rowId)?.official && !twoBedroom(p2Hotel.roomName) && !/suite|스위트/i.test(p2Hotel.roomName ?? '')) {
-    p2Hotel.roomDifferenceNote = options.hotel === 'ritz'
-      ? '호텔 공식 정원은 이 객실 최대 3명과 유아용 침대 1개입니다. 2살 아이를 유아용 침대로 받아 주는지 예약 전에 호텔에 확인해야 합니다.'
-      : '4인이 이 객실에 묵을 수 있는지는 판매처 검색 결과로만 확인했습니다. 유아용 침대를 포함한 호텔 정원 규정을 예약 전에 확인해야 합니다.';
+  if (!data.disneyHotels.some((item) => item.key === options.disneyHotel)) throw new Error('지원하지 않는 호텔입니다.');
+  const stays = stayPlan(options);
+  if (!stays.every(({ key }) => data.hotels.some((item) => item.key === key))) throw new Error('지원하지 않는 호텔입니다.');
+  if (options.secondHotel) {
+    options.firstNights = stays[0].nights;
+    const transfer = Number(options.transferCNY ?? DEFAULT_TRIP.transferCNY);
+    if (!Number.isSafeInteger(round(transfer * data.fx.rates.CNY)) || transfer < 0) throw new Error('호텔 간 이동 예비비에 유효한 금액을 입력해 주세요.');
+    options.transferCNY = transfer;
+  }
+  const families = Object.fromEntries(['P1', 'P2'].map((party) => [party, familyBudget(data, options, party, stays)]));
+  for (const p2Hotel of families.P2.lines.filter((line) => line.hotelKey)) {
+    const p1Hotel = families.P1.lines.find((line) => line.id === p2Hotel.id);
+    if (p1Hotel.rowId && p1Hotel.roomName && !/suite|스위트|미확인|unknown/i.test(p1Hotel.roomName) && twoBedroom(p2Hotel.roomName) && p1Hotel.amount !== p2Hotel.amount) {
+      p2Hotel.roomDifferenceNote = '우리 가족은 일반 객실, 김윤중 님 가족은 4인으로 조회된 2베드룸 스위트를 적용해 호텔비가 다릅니다.';
+    } else if (p2Hotel.rowId && !data.rows.find((row) => row.rowId === p2Hotel.rowId)?.official && !twoBedroom(p2Hotel.roomName) && !/suite|스위트/i.test(p2Hotel.roomName ?? '')) {
+      p2Hotel.roomDifferenceNote = p2Hotel.hotelKey === 'ritz'
+        ? '공식 사이트에서 확인한 리조트 뷰 룸은 최대 3명이며 유아용 침대 1개를 둘 수 있습니다. 선택한 객실에 2살 아이를 포함해 네 명이 묵을 수 있는지 호텔에 확인하세요.'
+        : '4인 조건으로 검색한 요금입니다. 아이 두 명을 포함해 한 객실에 묵을 수 있는지 예약 전에 호텔에 확인하세요.';
+    }
   }
   const chosen = options.view === 'total' ? Object.values(families) : [families[options.view]];
   return { total: chosen.reduce((total, family) => total + family.total, 0), families, lines: chosen.flatMap((family) => family.lines),
-    nights: options.route === 'DIRECT' ? 5 : 4, warnings: unique(chosen.flatMap((family) => family.warnings)), complete: chosen.every((family) => family.complete), options };
+    nights: sanyaNights(options.route), warnings: unique(chosen.flatMap((family) => family.warnings)), complete: chosen.every((family) => family.complete), options };
 }
 
 export function ritzRoomPriceGap(data, route = 'DIRECT') {
-  const nights = route === 'DIRECT' ? 5 : 4;
+  const nights = sanyaNights(route);
   const stayId = `S${nights}`;
   const rows = data.rows.filter((row) => row.queryId === 'HT-SANYA' && row.itemKey === 'ritz' && row.stayId === stayId
     && row.official && row.observation === 'seller' && validPrice(row) && permittedProduct(row));

@@ -1,0 +1,157 @@
+{
+  "date": "2026-12-18",
+  "base": 200.52,
+  "cashBuy": 210.54,
+  "cashSell": 190.5,
+  "announcedAt": "2026-12-19T06:02:19+09:00",
+  "bank": "우리은행",
+  "currency": "CNY",
+  "unit": "KRW",
+  "spreadPercent": 5.0,
+  "asOf": "2026-12-19T10:02:34.586478+09:00",
+  "source": "https://spot.wooribank.com/pot/jcc?withyou=CQIBG0045&__ID=c008329&BAS_DT=20261218&NTC_DIS=A&INQ_DIS=CNY",
+  "historySource": "https://spot.wooribank.com/pot/jcc?withyou=CQIBG0046&__ID=c008217&BAS_SDT=20261119&BAS_EDT=20261218&INQ_DIS=CNY&START_DATE=2026.11.19&END_DATE=2026.12.18",
+  "history": [
+    {
+      "date": "2026-11-19",
+      "base": 200.52,
+      "cashBuy": 210.54,
+      "cashSell": 190.5
+    },
+    {
+      "date": "2026-11-20",
+      "base": 202.08,
+      "cashBuy": 212.18,
+      "cashSell": 191.98
+    },
+    {
+      "date": "2026-11-23",
+      "base": 201.71,
+      "cashBuy": 211.79,
+      "cashSell": 191.63
+    },
+    {
+      "date": "2026-11-24",
+      "base": 201.53,
+      "cashBuy": 211.6,
+      "cashSell": 191.46
+    },
+    {
+      "date": "2026-11-25",
+      "base": 201.86,
+      "cashBuy": 211.95,
+      "cashSell": 191.77
+    },
+    {
+      "date": "2026-11-26",
+      "base": 201.88,
+      "cashBuy": 211.97,
+      "cashSell": 191.79
+    },
+    {
+      "date": "2026-11-27",
+      "base": 200.93,
+      "cashBuy": 210.97,
+      "cashSell": 190.89
+    },
+    {
+      "date": "2026-11-30",
+      "base": 199.56,
+      "cashBuy": 209.53,
+      "cashSell": 189.59
+    },
+    {
+      "date": "2026-12-01",
+      "base": 199.57,
+      "cashBuy": 209.54,
+      "cashSell": 189.6
+    },
+    {
+      "date": "2026-12-02",
+      "base": 199.33,
+      "cashBuy": 209.29,
+      "cashSell": 189.37
+    },
+    {
+      "date": "2026-12-03",
+      "base": 198.56,
+      "cashBuy": 208.48,
+      "cashSell": 188.64
+    },
+    {
+      "date": "2026-12-04",
+      "base": 198.16,
+      "cashBuy": 208.06,
+      "cashSell": 188.26
+    },
+    {
+      "date": "2026-12-07",
+      "base": 197.12,
+      "cashBuy": 206.97,
+      "cashSell": 187.27
+    },
+    {
+      "date": "2026-12-08",
+      "base": 197.89,
+      "cashBuy": 207.78,
+      "cashSell": 188.0
+    },
+    {
+      "date": "2026-12-09",
+      "base": 197.82,
+      "cashBuy": 207.71,
+      "cashSell": 187.93
+    },
+    {
+      "date": "2026-12-10",
+      "base": 199.4,
+      "cashBuy": 209.37,
+      "cashSell": 189.43
+    },
+    {
+      "date": "2026-12-11",
+      "base": 198.88,
+      "cashBuy": 208.82,
+      "cashSell": 188.94
+    },
+    {
+      "date": "2026-12-14",
+      "base": 198.14,
+      "cashBuy": 208.04,
+      "cashSell": 188.24
+    },
+    {
+      "date": "2026-12-15",
+      "base": 200.19,
+      "cashBuy": 210.19,
+      "cashSell": 190.19
+    },
+    {
+      "date": "2026-12-16",
+      "base": 202.1,
+      "cashBuy": 212.2,
+      "cashSell": 192.0
+    },
+    {
+      "date": "2026-12-17",
+      "base": 200.11,
+      "cashBuy": 210.11,
+      "cashSell": 190.11
+    },
+    {
+      "date": "2026-12-18",
+      "base": 200.52,
+      "cashBuy": 210.54,
+      "cashSell": 190.5
+    }
+  ],
+  "comparison": {
+    "bank": "KB국민은행",
+    "date": "2026-12-18",
+    "round": 500,
+    "base": 201.12,
+    "cashBuy": 213.18,
+    "cashSell": 191.07,
+    "source": "https://www.kita.net/cmmrcInfo/ehgtGnrlzInfo/rltmEhgt.do"
+  }
+}
