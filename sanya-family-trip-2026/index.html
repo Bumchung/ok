@@ -39,7 +39,7 @@
           <p class="hint">예약 전 날짜, 인원과 총액을 확인하세요.<br>완료 표시는 이 기기에만 저장됩니다.</p>
         </div>
       </div>
-      <nav class="intro-links" aria-label="여행 바로가기"><a href="#cash-buy">환전액 계산</a><a href="#itinerary" id="today">첫날 일정 보기</a><a href="#map">여행 지도</a><a href="#hotels">호텔 비교</a></nav>
+      <nav class="intro-links" aria-label="여행 바로가기"><a href="#cash-buy">환전액 계산</a><a href="#itinerary" id="today">첫날 일정 보기</a><a href="#map">여행 지도</a><a href="#hotels">호텔 비교</a><a href="#places">명소 사진</a></nav>
     </section>
     <section class="cover" aria-label="여행 사진과 예상 예산">
       <div id="cover-photo"></div>
@@ -150,10 +150,10 @@
       <div class="tabs" role="group" aria-label="일정 경로 선택"><button data-itinerary="DIRECT">지난 경유</button><button data-itinerary="HK">홍콩 경유</button></div>
       <div id="day-tabs" aria-label="날짜 선택"></div><div id="itinerary-days"></div>
     </section>
-<section id="places" class="content-section" aria-labelledby="places-title"><div class="section-heading"><h2 id="places-title">싼야 가족 명소</h2><p>두 숙소에서 가까운 순으로 살펴보세요. 거리는 지도에서 잰 직선거리입니다.</p></div>
+<section id="places" class="content-section" aria-labelledby="places-title"><div class="section-heading"><h2 id="places-title">싼야 가족 명소</h2><p>숙소에서 직선거리로 가까운 순서예요. 사진을 누르면 아이들과 즐길 거리와 지도를 볼 수 있어요.</p></div>
 
       <div class="tabs" id="near-hotels"></div>
-      <div id="place-cards" class="places-grid"></div><button class="secondary" id="more-places"></button>
+      <div id="place-cards" class="places-grid"></div>
     </section>
 <section id="weather" class="content-section" aria-labelledby="weather-title"><div class="section-heading"><h2 id="weather-title">여행 기간 날씨</h2></div>
 
@@ -187,6 +187,7 @@
   <dialog id="viewer" aria-labelledby="album-name">
     <div class="row viewer-head"><strong id="album-name"></strong><button type="button" id="view-all">전체 사진</button><button type="button" class="dismiss" aria-label="사진 닫기" autofocus>×</button></div>
     <div id="large-gallery"></div>
+    <div id="place-info" hidden></div>
   </dialog>
   <dialog id="help"><div class="row"><h2>여행 질문과 답변</h2><button class="dismiss" aria-label="닫기">×</button></div><div id="questions"></div></dialog>
   <div role="status" id="toast" hidden></div>

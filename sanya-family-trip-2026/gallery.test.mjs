@@ -23,8 +23,14 @@ test('public albums contain only attributed photos with local assets', () => {
   for (const p of records) {
     assert.ok(!p.privateOnly && !p.file.startsWith('private-'));
     assert.ok(p.author && p.alt && p.original && p.source);
-    assert.match(p.license, /^CC(?:0| BY)/);
-    assert.match(new URL(p.licenseUrl).hostname, /(^|\.)creativecommons\.org$/);
+    if (p.license === 'Pexels License') {
+      assert.equal(p.licenseUrl, 'https://www.pexels.com/license/');
+      assert.equal(new URL(p.source).hostname, 'www.pexels.com');
+      assert.equal(new URL(p.original).hostname, 'images.pexels.com');
+    } else {
+      assert.match(p.license, /^CC(?:0| BY)/);
+      assert.match(new URL(p.licenseUrl).hostname, /(^|\.)creativecommons\.org$/);
+    }
     assert.ok(statSync(new URL('./photos/'+p.file,import.meta.url)).size>0);
   }
 });
@@ -36,7 +42,12 @@ test('all hotels and attractions have slides, with resort views grouped once', (
     assert.equal(photos[0].id, id);
     assert.equal(photos.length,new Set(photos).size);
   }
-  assert.deepEqual(albums.get('atlantis').map(p=>p.id), ['atlantis','lost-chambers','aquaventure']);
+  assert.deepEqual(new Set(albums.get('atlantis').map(p=>p.id)), new Set(['atlantis','lost-chambers','aquaventure']));
+  for (const key of ['aquaventure', 'lost-chambers']) {
+    assert.ok(albums.get(key).every(p=>p.id === key || p.id === 'atlantis'));
+  }
+  for (const id of TRIP_HOTELS) assert.ok(albums.get(id).every(p=>p.subject?.trim()), id);
+  for (const place of places) assert.ok(place.short && place.activity && place.body,place.id);
   assert.ok(albums.get('ritz').filter(p=>p.file.startsWith('ritz-yalong')).every(p=>p.caption.includes('인근')));
 });
 

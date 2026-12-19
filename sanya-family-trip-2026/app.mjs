@@ -280,7 +280,7 @@ function render(changed,nights) {
   showDay(dayIndex);
   if(!near || before.hotel!==currentOptions.hotel || before.secondHotel!==currentOptions.secondHotel){
     near=currentOptions.hotel;
-    renderPlaces(currentOptions,near,link);
+    renderPlaces(currentOptions,near);
   }
 }
 function setupChecks() {
@@ -406,7 +406,7 @@ try{
       toast(segments(currentOptions).map(t=>t.name+' '+t.nights+'박').join(' → ')+' / '+$('#grand-total').value);
       $(`[data-pick="${pick}"][data-slot="${slot}"]`).focus({preventScroll:true});
     }
-    if(base){near=base;renderPlaces(currentOptions,near,link);}
+    if(base){near=base;renderPlaces(currentOptions,near);}
     if(day!==undefined)showDay(+day);
     if(itinerary){$(`[name="route"][value="${itinerary}"]`).checked=true;render();}
   });

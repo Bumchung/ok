@@ -1,6 +1,7 @@
 [
   {
     "id": "atlantis",
+    "resortView": true,
     "file": "atlantis.webp",
     "alt": "아틀란티스 싼야의 타워와 워터파크를 위에서 본 모습",
     "width": 1760,
@@ -10,7 +11,25 @@
     "source": "https://commons.wikimedia.org/wiki/File:Atlantis_Sanya_Aerial.png",
     "original": "https://upload.wikimedia.org/wikipedia/commons/4/40/Atlantis_Sanya_Aerial.png",
     "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "subject": "워터파크"
+  },
+  {
+    "id": "atlantis",
+    "resortView": true,
+    "file": "atlantis-palm.webp",
+    "width": 1440,
+    "height": 1078,
+    "alt": "야자수 사이로 올려다본 아틀란티스 싼야의 곡선형 객실 타워",
+    "caption": "야자수 사이로 보이는 객실 타워",
+    "title": "Atlantis Hotel Skyscrapers in Sanya",
+    "author": "学习 张",
+    "source": "https://www.pexels.com/photo/atlantis-hotel-skyscrapers-in-sanya-16344242/",
+    "original": "https://images.pexels.com/photos/16344242/pexels-photo-16344242.jpeg",
+    "license": "Pexels License",
+    "licenseUrl": "https://www.pexels.com/license/",
+    "exterior": true,
+    "subject": "객실 타워"
   },
   {
     "id": "mandarin",
@@ -23,20 +42,40 @@
     "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2814%29.jpg",
     "original": "https://upload.wikimedia.org/wikipedia/commons/9/99/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2814%29.jpg",
     "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "야외 수영장"
   },
   {
     "id": "mandarin",
-    "file": "mandarin-2.webp",
-    "alt": "만다린 오리엔탈 싼야의 바닷가 잔디밭과 야자수",
+    "file": "mandarin-pool-palms.webp",
+    "alt": "만다린 오리엔탈 싼야 수영장 가장자리에 늘어선 조각과 야자수 너머 파라솔",
+    "caption": "수영장 옆 야자수와 파라솔",
+    "date": "2013-01-27",
     "width": 1200,
     "height": 900,
-    "title": "Sanya Dadonghay Mandarin Oriental - panoramio (17).jpg",
+    "title": "Sanya Dadonghay Mandarin Oriental - panoramio (15).jpg",
     "author": "Tanya Dedyukhina",
-    "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2817%29.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2817%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2815%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/85/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2815%29.jpg",
     "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "풀사이드"
+  },
+  {
+    "id": "mandarin",
+    "file": "mandarin-courtyard.webp",
+    "alt": "만다린 오리엔탈 싼야의 야자수 정원 앞 연못과 물 위에 줄지어 놓인 항아리",
+    "caption": "항아리로 꾸민 정원 연못",
+    "date": "2013-01-27",
+    "width": 1200,
+    "height": 900,
+    "title": "Sanya Dadonghay Mandarin Oriental - panoramio (12).jpg",
+    "author": "Tanya Dedyukhina",
+    "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2812%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/dc/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2812%29.jpg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "정원 연못"
   },
   {
     "id": "mandarin",
@@ -49,139 +88,8 @@
     "source": "https://commons.wikimedia.org/wiki/File:Mandarin_Oriental_Sanya_Lobby.jpg",
     "original": "https://upload.wikimedia.org/wikipedia/commons/2/21/Mandarin_Oriental_Sanya_Lobby.jpg",
     "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
-  },
-  {
-    "id": "ritz",
-    "file": "ritz.webp",
-    "alt": "야룽베이 도로에서 본 리츠칼튼 싼야의 기와지붕과 발코니",
-    "width": 1200,
-    "height": 675,
-    "title": "丽思卡尔顿（Ritz-Carlton） - panoramio.jpg",
-    "author": "GPS8",
-    "source": "https://commons.wikimedia.org/wiki/File:%E4%B8%BD%E6%80%9D%E5%8D%A1%E5%B0%94%E9%A1%BF%EF%BC%88Ritz-Carlton%EF%BC%89_-_panoramio.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/8/84/%E4%B8%BD%E6%80%9D%E5%8D%A1%E5%B0%94%E9%A1%BF%EF%BC%88Ritz-Carlton%EF%BC%89_-_panoramio.jpg",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
-  },
-  {
-    "id": "ritz",
-    "file": "ritz.jpg",
-    "alt": "리츠칼튼 싼야 로비에서 바라본 야자수와 바다",
-    "width": 1024,
-    "height": 685,
-    "title": "The Ritz-Carlton,Sanya",
-    "author": "llee_wu",
-    "source": "https://www.flickr.com/photos/13523064@N03/6872705287/",
-    "original": "https://live.staticflickr.com/7041/6872705287_a8cd1919bf_b.jpg",
-    "license": "CC BY-ND 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-nd/2.0/"
-  },
-  {
-    "id": "rosewood",
-    "file": "rosewood.webp",
-    "alt": "로즈우드 북쪽에서 바라본 하이탕베이 해안 전경",
-    "width": 2000,
-    "height": 633,
-    "title": "Haitang Bay in Sanya.jpg",
-    "author": "Charlie fong",
-    "source": "https://commons.wikimedia.org/wiki/File:Haitang_Bay_in_Sanya.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Haitang_Bay_in_Sanya.jpg",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "gallery": "https://www.rosewoodhotels.com/en/sanya/overview/gallery"
-  },
-  {
-    "id": "rosewood",
-    "file": "rosewood-2.webp",
-    "alt": "로즈우드 남쪽 하이탕베이 해변의 파도와 모래사장",
-    "width": 1280,
-    "height": 851,
-    "title": "海棠湾 2014春节 liuzusai - panoramio.jpg",
-    "author": "liuzusai刘祖赛",
-    "source": "https://commons.wikimedia.org/wiki/File:%E6%B5%B7%E6%A3%A0%E6%B9%BE_2014%E6%98%A5%E8%8A%82_liuzusai_-_panoramio.jpg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/f/f8/%E6%B5%B7%E6%A3%A0%E6%B9%BE_2014%E6%98%A5%E8%8A%82_liuzusai_-_panoramio.jpg",
-    "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-    "gallery": "https://www.rosewoodhotels.com/en/sanya/overview/gallery"
-  },
-  {
-    "id": "edition",
-    "file": "edition.webp",
-    "alt": "꽃이 핀 정원 너머 싼야 에디션의 입구와 객실 발코니",
-    "width": 1200,
-    "height": 800,
-    "title": "Dsc (224924679).jpeg",
-    "author": "Jorge Cortell",
-    "source": "https://commons.wikimedia.org/wiki/File:Dsc_%28224924679%29.jpeg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Dsc_%28224924679%29.jpeg",
-    "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
-  },
-  {
-    "id": "edition",
-    "file": "edition-2.webp",
-    "alt": "싼야 에디션의 인공 해변과 파라솔",
-    "width": 1200,
-    "height": 800,
-    "title": "Dsc (224924669).jpeg",
-    "author": "Jorge Cortell",
-    "source": "https://commons.wikimedia.org/wiki/File:Dsc_%28224924669%29.jpeg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Dsc_%28224924669%29.jpeg",
-    "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
-  },
-  {
-    "id": "edition",
-    "file": "edition-3.webp",
-    "alt": "싼야 에디션 호숫가의 휴식 공간",
-    "width": 1200,
-    "height": 800,
-    "title": "Dsc (224924641).jpeg",
-    "author": "Jorge Cortell",
-    "source": "https://commons.wikimedia.org/wiki/File:Dsc_%28224924641%29.jpeg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/7/72/Dsc_%28224924641%29.jpeg",
-    "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
-  },
-  {
-    "id": "edition",
-    "file": "edition-library.webp",
-    "alt": "싼야 에디션의 책장과 나선형 계단",
-    "width": 1200,
-    "height": 800,
-    "title": "Dsc (224924643).jpeg",
-    "author": "Jorge Cortell",
-    "source": "https://commons.wikimedia.org/wiki/File:Dsc_%28224924643%29.jpeg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/8/82/Dsc_%28224924643%29.jpeg",
-    "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
-  },
-  {
-    "id": "edition",
-    "file": "edition-noodle-bar.webp",
-    "alt": "싼야 에디션 뷔페에서 면 요리를 준비하는 모습",
-    "width": 1200,
-    "height": 800,
-    "title": "Dsc (224924675).jpeg",
-    "author": "Jorge Cortell",
-    "source": "https://commons.wikimedia.org/wiki/File:Dsc_%28224924675%29.jpeg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Dsc_%28224924675%29.jpeg",
-    "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
-  },
-  {
-    "id": "edition",
-    "file": "edition-buffet.webp",
-    "alt": "싼야 에디션의 창가에 차린 뷔페",
-    "width": 1200,
-    "height": 800,
-    "title": "Dsc (224924671).jpeg",
-    "author": "Jorge Cortell",
-    "source": "https://commons.wikimedia.org/wiki/File:Dsc_%28224924671%29.jpeg",
-    "original": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Dsc_%28224924671%29.jpeg",
-    "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "subject": "로비"
   },
   {
     "id": "mandarin",
@@ -194,7 +102,40 @@
     "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2816%29.jpg",
     "original": "https://upload.wikimedia.org/wikipedia/commons/7/73/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2816%29.jpg",
     "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "산책로"
+  },
+  {
+    "id": "mandarin",
+    "file": "mandarin-pool-ladder.webp",
+    "alt": "만다린 오리엔탈 싼야의 야외 수영장 사다리와 물가를 따라 늘어선 석상",
+    "caption": "석상이 늘어선 야외 수영장",
+    "date": "2013-01-27",
+    "width": 1200,
+    "height": 900,
+    "title": "Sanya Dadonghay Mandarin Oriental - panoramio (10).jpg",
+    "author": "Tanya Dedyukhina",
+    "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2810%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2810%29.jpg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "풀 사다리"
+  },
+  {
+    "id": "mandarin",
+    "file": "mandarin-garden-entrance.webp",
+    "alt": "만다린 오리엔탈 싼야의 야자수 사이로 보이는 건물 출입구와 돌계단",
+    "caption": "야자수 아래 건물 출입구",
+    "date": "2013-01-27",
+    "width": 1200,
+    "height": 900,
+    "title": "Sanya Dadonghay Mandarin Oriental - panoramio (13).jpg",
+    "author": "Tanya Dedyukhina",
+    "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2813%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d7/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2813%29.jpg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "건물 입구"
   },
   {
     "id": "mandarin",
@@ -207,7 +148,8 @@
     "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%288%29.jpg",
     "original": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%288%29.jpg",
     "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "선베드"
   },
   {
     "id": "mandarin",
@@ -220,7 +162,8 @@
     "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2818%29.jpg",
     "original": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2818%29.jpg",
     "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "풀과 정자"
   },
   {
     "id": "mandarin",
@@ -233,7 +176,8 @@
     "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%287%29.jpg",
     "original": "https://upload.wikimedia.org/wikipedia/commons/6/6c/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%287%29.jpg",
     "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "바닷길"
   },
   {
     "id": "mandarin",
@@ -246,7 +190,8 @@
     "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%283%29.jpg",
     "original": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%283%29.jpg",
     "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "백사장"
   },
   {
     "id": "mandarin",
@@ -259,7 +204,8 @@
     "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2811%29.jpg",
     "original": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2811%29.jpg",
     "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "징검다리"
   },
   {
     "id": "mandarin",
@@ -272,7 +218,8 @@
     "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2819%29.jpg",
     "original": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2819%29.jpg",
     "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "쉼터"
   },
   {
     "id": "mandarin",
@@ -285,7 +232,50 @@
     "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2820%29.jpg",
     "original": "https://upload.wikimedia.org/wikipedia/commons/a/a0/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2820%29.jpg",
     "license": "CC BY 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "연못"
+  },
+  {
+    "id": "mandarin",
+    "file": "mandarin-2.webp",
+    "alt": "만다린 오리엔탈 싼야의 바닷가 잔디밭과 야자수",
+    "width": 1200,
+    "height": 900,
+    "title": "Sanya Dadonghay Mandarin Oriental - panoramio (17).jpg",
+    "author": "Tanya Dedyukhina",
+    "source": "https://commons.wikimedia.org/wiki/File:Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2817%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Sanya_Dadonghay_Mandarin_Oriental_-_panoramio_%2817%29.jpg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "잔디밭"
+  },
+  {
+    "id": "ritz",
+    "file": "ritz.webp",
+    "alt": "야룽베이 도로에서 본 리츠칼튼 싼야의 기와지붕과 발코니",
+    "width": 1200,
+    "height": 675,
+    "title": "丽思卡尔顿（Ritz-Carlton） - panoramio.jpg",
+    "author": "GPS8",
+    "source": "https://commons.wikimedia.org/wiki/File:%E4%B8%BD%E6%80%9D%E5%8D%A1%E5%B0%94%E9%A1%BF%EF%BC%88Ritz-Carlton%EF%BC%89_-_panoramio.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/84/%E4%B8%BD%E6%80%9D%E5%8D%A1%E5%B0%94%E9%A1%BF%EF%BC%88Ritz-Carlton%EF%BC%89_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "subject": "외관"
+  },
+  {
+    "id": "ritz",
+    "file": "ritz.jpg",
+    "alt": "리츠칼튼 싼야 로비에서 바라본 야자수와 바다",
+    "width": 1024,
+    "height": 685,
+    "title": "The Ritz-Carlton,Sanya",
+    "author": "llee_wu",
+    "source": "https://www.flickr.com/photos/13523064@N03/6872705287/",
+    "original": "https://live.staticflickr.com/7041/6872705287_a8cd1919bf_b.jpg",
+    "license": "CC BY-ND 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nd/2.0/",
+    "subject": "로비"
   },
   {
     "id": "ritz",
@@ -299,7 +289,8 @@
     "original": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Yalong_bay_-_panoramio_%2819%29.jpg",
     "license": "CC BY 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-    "caption": "리츠 인근 야룽베이 해변"
+    "caption": "리츠 인근 야룽베이 해변",
+    "subject": "인근 해변"
   },
   {
     "id": "ritz",
@@ -313,7 +304,8 @@
     "original": "https://upload.wikimedia.org/wikipedia/commons/d/d3/%E4%BA%9E%E9%BE%8D%E7%81%A3_Yalon_Bay_-_panoramio.jpg",
     "license": "CC BY 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-    "caption": "리츠 인근 야룽베이 해변"
+    "caption": "리츠 인근 야룽베이 해변",
+    "subject": "파라솔"
   },
   {
     "id": "ritz",
@@ -327,7 +319,38 @@
     "original": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Yalong_Bay_%E4%BA%9E%E9%BE%8D%E7%81%A3_-_panoramio.jpg",
     "license": "CC BY 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-    "caption": "리츠 인근 야룽베이 해변"
+    "caption": "리츠 인근 야룽베이 해변",
+    "subject": "앞바다"
+  },
+  {
+    "id": "rosewood",
+    "file": "rosewood.webp",
+    "alt": "로즈우드 북쪽에서 바라본 하이탕베이 해안 전경",
+    "width": 2000,
+    "height": 633,
+    "title": "Haitang Bay in Sanya.jpg",
+    "author": "Charlie fong",
+    "source": "https://commons.wikimedia.org/wiki/File:Haitang_Bay_in_Sanya.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Haitang_Bay_in_Sanya.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "gallery": "https://www.rosewoodhotels.com/en/sanya/overview/gallery",
+    "subject": "인근 해안"
+  },
+  {
+    "id": "rosewood",
+    "file": "rosewood-2.webp",
+    "alt": "로즈우드 남쪽 하이탕베이 해변의 파도와 모래사장",
+    "width": 1280,
+    "height": 851,
+    "title": "海棠湾 2014春节 liuzusai - panoramio.jpg",
+    "author": "liuzusai刘祖赛",
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%B5%B7%E6%A3%A0%E6%B9%BE_2014%E6%98%A5%E8%8A%82_liuzusai_-_panoramio.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/f/f8/%E6%B5%B7%E6%A3%A0%E6%B9%BE_2014%E6%98%A5%E8%8A%82_liuzusai_-_panoramio.jpg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "gallery": "https://www.rosewoodhotels.com/en/sanya/overview/gallery",
+    "subject": "인근 해변"
   },
   {
     "id": "rosewood",
@@ -341,7 +364,8 @@
     "original": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Haitang%2C_Sanya%2C_Hainan%2C_China_-_panoramio_%283%29.jpg",
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "caption": "로즈우드 인근 하이탕베이"
+    "caption": "로즈우드 인근 하이탕베이",
+    "subject": "보트"
   },
   {
     "id": "rosewood",
@@ -355,7 +379,8 @@
     "original": "https://upload.wikimedia.org/wikipedia/commons/9/9a/%E6%B5%B7%E6%A3%A0%E6%B9%BE2014%E6%98%A5%E8%8A%82_liuzusai_-_panoramio_%284%29.jpg",
     "license": "CC BY 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-    "caption": "로즈우드 인근 하이탕베이"
+    "caption": "로즈우드 인근 하이탕베이",
+    "subject": "앞바다"
   },
   {
     "id": "rosewood",
@@ -369,6 +394,91 @@
     "original": "https://upload.wikimedia.org/wikipedia/commons/9/9c/%E6%B5%B7%E6%A3%A0%E5%B9%BF%E5%9C%BA_-_panoramio.jpg",
     "license": "CC BY 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-    "caption": "로즈우드 인근 하이탕베이"
+    "caption": "로즈우드 인근 하이탕베이",
+    "subject": "인근 광장"
+  },
+  {
+    "id": "edition",
+    "file": "edition.webp",
+    "alt": "꽃이 핀 정원 너머 싼야 에디션의 입구와 객실 발코니",
+    "width": 1200,
+    "height": 800,
+    "title": "Dsc (224924679).jpeg",
+    "author": "Jorge Cortell",
+    "source": "https://commons.wikimedia.org/wiki/File:Dsc_%28224924679%29.jpeg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Dsc_%28224924679%29.jpeg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "정원"
+  },
+  {
+    "id": "edition",
+    "file": "edition-2.webp",
+    "alt": "싼야 에디션의 인공 해변과 파라솔",
+    "width": 1200,
+    "height": 800,
+    "title": "Dsc (224924669).jpeg",
+    "author": "Jorge Cortell",
+    "source": "https://commons.wikimedia.org/wiki/File:Dsc_%28224924669%29.jpeg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Dsc_%28224924669%29.jpeg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "인공 해변"
+  },
+  {
+    "id": "edition",
+    "file": "edition-3.webp",
+    "alt": "싼야 에디션 호숫가의 휴식 공간",
+    "width": 1200,
+    "height": 800,
+    "title": "Dsc (224924641).jpeg",
+    "author": "Jorge Cortell",
+    "source": "https://commons.wikimedia.org/wiki/File:Dsc_%28224924641%29.jpeg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/7/72/Dsc_%28224924641%29.jpeg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "호숫가"
+  },
+  {
+    "id": "edition",
+    "file": "edition-library.webp",
+    "alt": "싼야 에디션의 책장과 나선형 계단",
+    "width": 1200,
+    "height": 800,
+    "title": "Dsc (224924643).jpeg",
+    "author": "Jorge Cortell",
+    "source": "https://commons.wikimedia.org/wiki/File:Dsc_%28224924643%29.jpeg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/82/Dsc_%28224924643%29.jpeg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "서가"
+  },
+  {
+    "id": "edition",
+    "file": "edition-noodle-bar.webp",
+    "alt": "싼야 에디션 뷔페에서 면 요리를 준비하는 모습",
+    "width": 1200,
+    "height": 800,
+    "title": "Dsc (224924675).jpeg",
+    "author": "Jorge Cortell",
+    "source": "https://commons.wikimedia.org/wiki/File:Dsc_%28224924675%29.jpeg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Dsc_%28224924675%29.jpeg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "누들 바"
+  },
+  {
+    "id": "edition",
+    "file": "edition-buffet.webp",
+    "alt": "싼야 에디션의 창가에 차린 뷔페",
+    "width": 1200,
+    "height": 800,
+    "title": "Dsc (224924671).jpeg",
+    "author": "Jorge Cortell",
+    "source": "https://commons.wikimedia.org/wiki/File:Dsc_%28224924671%29.jpeg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Dsc_%28224924671%29.jpeg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "subject": "뷔페"
   }
 ]

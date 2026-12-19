@@ -1,4 +1,4 @@
-import { $, escape, hotels, maps, distance, km, photo } from './guide.mjs';
+import { $, escape, hotels, maps, distance, km, photo, preview } from './guide.mjs';
 import { coordinates, venues } from './venues.mjs';
 import { places } from './places.mjs';
 
@@ -136,7 +136,7 @@ export function setupMap(geo,extras,link,toast) {
   }
   function results() {
     $('#results').innerHTML = shown.slice(0,limit).map(v=>`<button data-pin="${v.id}" class="place-result">
-      <span class="dot" style="background:${byCategory[v.category]}"></span><span><strong>${escape(v.name)}</strong>
+      ${preview(v.id) || `<span class="dot" style="background:${byCategory[v.category]}"></span>`}<span><strong>${escape(v.name)}</strong>
       <small>${v.category} / ${escape(v.hotel?hotels[v.hotel].short:v.area)} ${v.english?' / '+escape(v.english):''}</small></span>
       <b>${km(distance(base,point(v)))} ›</b></button>`).join('')||'<p class="notice">검색 결과가 없습니다. 지역이나 검색어를 바꿔 보세요.</p>';
     $('#more').hidden=limit>=shown.length;
@@ -160,7 +160,12 @@ export function setupMap(geo,extras,link,toast) {
   $('#more').onclick=()=>{limit+=10;results();};
   $('#csv').onclick=()=>download(shown,'csv');
   $('#kml').onclick=()=>download(shown,'kml');
-  document.addEventListener('click',e=>{ const b=e.target.closest('[data-pin]'); if(b) focus(b.dataset.pin,true); });
+  document.addEventListener('click',e=>{
+    const button = e.target.closest('[data-pin]');
+    if (!button) return;
+    button.closest('dialog')?.close();
+    focus(button.dataset.pin,true);
+  });
   $('#locate').onclick=()=>{
     if(!navigator.geolocation) return toast('위치를 사용할 수 없습니다. 호텔을 기준으로 선택해 주세요.');
     navigator.geolocation.getCurrentPosition(({coords})=>{

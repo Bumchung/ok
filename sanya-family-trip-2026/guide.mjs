@@ -61,6 +61,7 @@ export function segments(options) {
 
 const gallery = createGallery({ $, escape, hotels, places });
 export const photo = gallery.photo;
+export const preview = gallery.preview;
 export const mountPhotos = gallery.mount;
 
 const swot = [
@@ -78,6 +79,61 @@ function familyReview(family, open, link, rate) {
   </details>`;
 }
 
+// These photos open at the source. The public site does not serve copies.
+const facilityLinks = {
+  atlantis:[
+    ['어린이 풀', 'https://foliday-img.oss-cn-shanghai.aliyuncs.com/atlantis_website/screen/4096/atlantis/sanya/image/Aquaventure-Waterpark/Splashers-a.jpg'],
+    ['키즈클럽', 'https://image.fosunholiday.com/cl/image/20260616/6a30bad545fc7265955f6944.jpg'],
+    ['터치 풀', 'https://image.fosunholiday.com/cl/image/20220415/62597b024043850d0412949b.jpg'],
+    ['파도 풀', 'https://image.fosunholiday.com/cl/image/20261105/6aebe93605908462e462fc10.jpg'],
+    ['수중 터널', 'https://image.fosunholiday.com/cl/image/20230408/6431336645fc7249fe5a32f4.jpg'],
+  ],
+  mandarin:[
+    ['비스타 풀', 'https://media.ffycdn.net/eu/mandarin-oriental-hotel-group/2yUduVQsq9K288ZKeHb6.jpg'],
+    ['키즈센터', 'https://media.ffycdn.net/eu/mandarin-oriental-hotel-group/45ATWLpnSS7CUtu76eWx.jpg'],
+    ['버블 파티', 'https://media.ffycdn.net/eu/mandarin-oriental-hotel-group/jaV8ibnft561xpqwcD12.jpg'],
+    ['테니스', 'https://media.ffycdn.net/eu/mandarin-oriental-hotel-group/gY5X8qBbbXXjfAw9pk6X.jpg'],
+  ],
+  edition:[
+    ['꼬마 기차', 'https://oss.gooood.cn/uploads/2017/05/010-The-Sanya-EDITION-PlayLand.jpg'],
+    ['범퍼카', 'https://oss.gooood.cn/uploads/2017/05/009-The-Sanya-EDITION-PlayLand-inner-960x640.jpg'],
+    ['객실', 'https://oss.gooood.cn/uploads/2017/05/017-The-Sanya-EDITION-Ocean-View-Double-Double-960x719.jpg'],
+    ['레스토랑', 'https://oss.gooood.cn/uploads/2017/05/012-The-Sanya-EDITION-Xian-Hai-960x640.jpg'],
+  ],
+  ritz:[
+    ['어린이 풀', 'https://marriott.scene7.com/is/image/marriotts7prod/rcsanya_00070:Classic-Hor?wid=1170&fit=constrain'],
+    ['정원 체험', 'https://marriott.scene7.com/is/image/marriotts7prod/rcsanya_00151_conversion:Classic-Hor?wid=1170&fit=constrain'],
+    ['물미끄럼틀', 'https://marriott.scene7.com/is/image/marriotts7prod/rcsanya_00071_conversion:Classic-Ver?wid=1170&fit=constrain'],
+    ['자전거', 'https://marriott.scene7.com/is/image/marriotts7prod/rcsanya_00069_conversion:Classic-Hor?wid=1170&fit=constrain'],
+  ],
+  rosewood:[
+    ['불춤 공연', 'https://picasso.rosewoodhotelgroup.com/transform/cf75e740-52c4-45d1-baf2-66d691eb4d85/RWSYA_Experiences_Rosewood-Moments_Local-Fire-Show?io=transform:fill,width:1260'],
+    ['뷔페', 'https://picasso.rosewoodhotelgroup.com/transform/85e46e71-22c2-4323-b266-6c717708fa5e/RWSYA_3-0_Brand-com_Assets_Restaurant_East-Kitchen_Seaview?io=transform:fill,width:1260'],
+    ['수조', 'https://picasso.rosewoodhotelgroup.com/transform/1181830b-8aa4-4fd3-b925-060193d495a8/RWSYA_3-0_Brand-com_Assets_Restaurant_The-Fishmonger_Fish-Tank?io=transform:fill,width:1260'],
+  ],
+};
+
+function facilityPhotos(key, link) {
+  const links = {
+    atlantis:[
+      ['워터슬라이드', 'https://cnsanya.oss-cn-shanghai.aliyuncs.com/wp-content/uploads/2025/11/2026081308510319.jpg'],
+      ['수족관', 'https://www.atlantissanya.com/marine-and-waterpark/the-lost-chambers-aquarium'],
+    ],
+    mandarin:[['키즈센터와 비스타 풀', hotels.mandarin.url]],
+    ritz:[
+      ['리츠 키즈','https://www.ritzcarlton.com/en/hotels/syxrz-the-ritz-carlton-sanya-yalong-bay/photos/'],
+      ['야외 수영장','https://cnsanya.oss-cn-shanghai.aliyuncs.com/wp-content/uploads/2025/12/2026011609500870-1024x683.webp'],
+    ],
+    rosewood:[['외관',hotels.rosewood.exterior],['인피니티 풀',hotels.rosewood.pool]],
+    edition:[['가족 수영장과 객실','https://www.marriott.com/en-us/hotels/syxeb-the-sanya-edition/photos/']],
+  };
+  return `<div class="facility-links">
+    <div><span>공식 사진</span>${links[key].map(([title,url])=>link(url,title+' ↗')).join('')}</div>
+    <div class="facility-photos">${facilityLinks[key].map(([title,url])=>link(url,title+' ↗','data-facility')).join('')}</div>
+    ${key==='edition'?'<small>기차부터 레스토랑까지는 2017년 자료입니다. 운영 여부는 호텔에 확인하세요.</small>':''}
+  </div>`;
+}
+
 export function renderHotels(data,options,link) {
   const stops = segments(options);
   const compareNights = options.route === 'HK' ? 4 : 5;
@@ -89,7 +145,7 @@ export function renderHotels(data,options,link) {
     const comparison = calculateBudget(data,{...options, hotel:key, secondHotel:null});
     const prices = ['P1','P2'].map(party => comparison.families[party].lines.find(l=>l.id==='sanya-hotel'));
     return `<article class="hotel-card" data-hotel="${key}">
-      <div class="hotel-images">${photo(key,{thumbs:true})}</div>
+      <div class="hotel-images">${photo(key,{thumbs:true})}${facilityPhotos(key,link)}</div>
       <div class="hotel-info"><div class="hotel-summary"><div class="row"><span class="small">${h.area} / ${h.tag}</span>${active===-1 ? '' : `<span class="pill">${active ? '두 번째' : '첫'} 숙소 ${stops[active].nights}박</span>`}</div>
       <h3>${h.name}</h3>
       <dl class="kid-tips"><div><dt>6~7살</dt><dd>${family.older}</dd></div><div><dt>4살</dt><dd>${family.four}</dd></div></dl></div>
@@ -97,7 +153,7 @@ export function renderHotels(data,options,link) {
       <div class="hotel-cost"><strong>${compareNights}박 비교 기준</strong><span>${options.basis==='official'?'공식가 우선':'조회 최저가'} / 가족당 1실</span>
       ${prices.map((l,i)=>`<div><span>${i?'김윤중 님 가족':'우리 가족'}</span><b>${money(l.amount)}</b></div>`).join('')}
       <small>${[...new Set(prices.map(l=>l.sourceLabel))].map(escape).join(' / ')}${prices.some(l=>l.missingPrice)?' (대체가 포함)':''}${prices[0].notes.some(n=>n.includes('4인 기준 값을'))?' / 3인도 4인 가격 적용':''}<br>4인 요금은 7살과 4살 기준으로 다시 확인하세요.</small></div>
-      <div class="inline-sources">${key==='rosewood'?link(h.exterior,'호텔 전경 바로 보기 ↗')+link(h.pool,'수영장 사진 ↗')+link('https://www.rosewoodhotels.com/en/sanya/overview/gallery','공식 갤러리 ↗'):link(h.url,'호텔 공식 안내 ↗')}${link(maps(h.english),'지도 ↗')}<button data-pin="${key}">주변 보기</button></div>
+      <div class="inline-sources">${key==='rosewood'?link('https://www.rosewoodhotels.com/en/sanya/overview/gallery','공식 갤러리 ↗'):link(h.url,'호텔 공식 안내 ↗')}${link(maps(h.english),'지도 ↗')}<button data-pin="${key}">주변 보기</button></div>
       <div class="choose">${[0,1].map(i=>`<button data-pick="${key}" data-slot="${i}" aria-pressed="${active===i}">${active===i?'✓ ':''}${i?'두 번째':'첫'} 숙소</button>`).join('')}</div></div>
       </div>
       ${familyReview(family,opened.has(key),link,data.fx.rates.CNY)}
@@ -117,21 +173,18 @@ export function renderHotels(data,options,link) {
   updateLabel();
 }
 
-export function renderPlaces(options,base,link) {
+export function renderPlaces(options,base) {
   const stops = segments(options);
   $('#near-hotels').innerHTML = stops.map(({key,name})=>`<button data-near="${key}" aria-pressed="${base===key}">${name} 기준</button>`).join('');
   const list = places.map(p=>({...p,km:distance(coordinates[base],coordinates[p.id])})).sort((a,b)=>a.km-b.km);
   $('#places-title').textContent = `싼야 가족 명소 ${list.length}곳`;
-  $('#place-cards').innerHTML = list.map((p,i)=>`<article class="place-card" data-place="${p.id}" ${i>=4?'hidden':''}>${photo(p.id)}
-    <div class="row"><h3>${p.name}</h3><span class="small">${km(p.km)}</span></div>
-    <p class="place-conclusion"><strong>${p.conclusion}</strong></p><p class="small">${p.body}</p>
-    <div class="inline-sources">${link(p.sourceUrl, p.sourceLabel)}${link(p.mapUrl,'Google Maps ↗')}<button data-pin="${p.id}">위치 보기</button></div></article>`).join('');
-  const button = $('#more-places');
-  button.textContent = `명소 ${list.length - 4}곳 더 보기`;
-  button.onclick = () => {
-    const expand = !!$('#place-cards .place-card[hidden]');
-    document.querySelectorAll('.place-card').forEach((card,i)=> { card.hidden = i>=4 && !expand; });
-    button.textContent = expand?'접기':`명소 ${list.length - 4}곳 더 보기`;
-    if (!expand) $('#places').scrollIntoView();
-  };
+  $('#place-cards').innerHTML = list.map(p=>`<article class="place-card" data-place="${p.id}">
+    ${photo(p.id)}
+    <button type="button" class="place-open" data-album="${p.id}" aria-haspopup="dialog" aria-label="${p.name} 사진과 방문 팁">
+      <strong>${p.short}</strong><span>${p.activity}</span>
+    </button>
+    <button class="place-distance" data-pin="${p.id}" aria-label="${p.name} 지도에서 보기, 직선거리 ${km(p.km)}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>${km(p.km)}
+    </button>
+  </article>`).join('');
 }

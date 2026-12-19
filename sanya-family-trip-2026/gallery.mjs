@@ -8,9 +8,12 @@ export function makeAlbums(records) {
   const resort = albums.get('atlantis');
   if (resort) {
     const related = ['lost-chambers', 'aquaventure'].flatMap(key => albums.get(key) || []);
-    resort.splice(1, 0, ...related);
+    resort.push(...related);
     for (const key of ['lost-chambers', 'aquaventure']) {
-      if (albums.has(key)) albums.set(key, [...new Set([...albums.get(key), ...resort])]);
+      if (!albums.has(key)) continue;
+      const onsite = resort.filter(p => p.place === key);
+      const exterior = resort.filter(p => p.resortView);
+      albums.set(key, [...onsite, ...albums.get(key), ...exterior]);
     }
   }
   const first = albums.get('wuzhizhou')?.[0];
@@ -32,7 +35,7 @@ export function createGallery({ $, escape, hotels, places }) {
   const positions = new Map();
   const album = node => albums.get(node.dataset.gallery);
   const indexOf = node => Number(node.dataset.index);
-  const caption = p => p.caption || (p.id === 'rosewood' && !p.exterior ? '로즈우드 인근 하이탕베이' : '');
+  const caption = p => p.caption || (p.id === 'rosewood' && !p.exterior && !p.privateOnly ? '로즈우드 인근 하이탕베이' : '');
 
   function image(p, side, eager) {
     const attrs = side ? 'alt="" aria-hidden="true" fetchpriority="low"' : `alt="${escape(p.alt)}"${eager?' fetchpriority="high"':''}`;
@@ -44,9 +47,9 @@ export function createGallery({ $, escape, hotels, places }) {
       ? image(list[wrap(n-1, list.length)], -1, false) + image(list[wrap(n+1, list.length)], 1, false) : '');
   }
 
-  function thumbnails(list, n) {
+  function thumbnails(list, n, labels) {
     return `<div class="thumbs" aria-label="사진 미리보기">${list.map((p,i) =>
-      `<button type="button" data-thumb="${i}" aria-label="${i+1}번째 사진, ${escape(p.alt)}" aria-pressed="${i===n}"><img loading="lazy" fetchpriority="low" draggable="false" src="${escape(p.src)}" alt=""></button>`
+      `<button type="button" data-thumb="${i}" aria-label="${i+1}번째 사진, ${escape(p.alt)}" aria-pressed="${i===n}"><img loading="lazy" fetchpriority="low" draggable="false" src="${escape(p.src)}" alt="">${labels ? `<span>${escape(p.subject)}</span>` : ''}</button>`
     ).join('')}</div>`;
   }
 
@@ -67,7 +70,7 @@ export function createGallery({ $, escape, hotels, places }) {
           <span class="image-count" ${large?'id="page-number"':''} aria-live="polite">${n+1} / ${list.length}</span>` : ''}
       </div>
       ${large ? '<div class="photo-description"><strong id="picture-title" aria-live="polite"></strong><div id="picture-source"></div></div>' : ''}
-      ${multi && (thumbs || large) ? thumbnails(list,n) : ''}
+      ${multi && (thumbs || large) ? thumbnails(list,n,thumbs) : ''}
     </div>`;
   }
 
@@ -85,9 +88,14 @@ export function createGallery({ $, escape, hotels, places }) {
   function describe(p) {
     $('#picture-title').textContent = [caption(p), p.alt].filter(Boolean).join(' / ');
     $('#picture-source').innerHTML = [
-      p.id==='rosewood' && !p.exterior ? link(hotels.rosewood.exterior, '호텔 전경 ↗') : '',
+      p.id==='rosewood' && !p.exterior && !p.privateOnly ? link(hotels.rosewood.exterior, '호텔 전경 ↗') : '',
       link(p.source,p.author || '사진 출처'), link(p.licenseUrl,p.license),
     ].join(' ');
+  }
+
+  function preview(id) {
+    const p = albums.get(id)?.[0];
+    return p ? `<img class="map-thumb" src="${escape(p.src)}" alt="${escape(p.alt)}" loading="lazy">` : '';
   }
 
   function openAlbum(id, selected) {
@@ -95,6 +103,11 @@ export function createGallery({ $, escape, hotels, places }) {
       const cover = $('#cover-photo .gallery');
       move(cover, albums.get(id).indexOf(selected)-indexOf(cover));
     }
+    const place = places.find(p => p.id === id);
+    const info = $('#place-info');
+    info.hidden = !place;
+    info.innerHTML = place ? `<p class="place-conclusion"><strong>${place.conclusion}</strong></p><p>${place.body}</p>
+      <div class="inline-sources"><button data-pin="${id}">지도에서 보기</button>${link(place.mapUrl,'Google Maps ↗')}${link(place.sourceUrl,place.sourceLabel+' ↗')}</div>` : '';
     $('#album-name').textContent = names[id];
     $('#view-all').hidden = id==='all';
     $('#large-gallery').innerHTML = photo(id,{large:true, eager:true});
@@ -104,6 +117,7 @@ export function createGallery({ $, escape, hotels, places }) {
       viewer.showModal();
       viewer.querySelector('.dismiss').focus({preventScroll:true});
     }
+    viewer.scrollTop = 0;
     highlight(node);
   }
 
@@ -152,6 +166,19 @@ export function createGallery({ $, escape, hotels, places }) {
         e.target.closest('dialog').close();
         return;
       }
+      const facility = e.target.closest('[data-facility]');
+      if (facility && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        const card = facility.closest('.hotel-images').querySelector('.gallery');
+        const n = album(card).findIndex(p=>p.privateOnly && p.original === facility.href);
+        if (n !== -1) {
+          e.preventDefault();
+          move(card, n-indexOf(card));
+          openAlbum(card.dataset.gallery);
+        }
+        return;
+      }
+      const open = e.target.closest('[data-album]');
+      if (open) return openAlbum(open.dataset.album);
       const node = e.target.closest('.gallery');
       if (!node) return;
       const btn = e.target.closest('button');
@@ -182,7 +209,7 @@ export function createGallery({ $, escape, hotels, places }) {
     }
   }
 
-  return {photo, mount, restoreThumbnails};
+  return {photo, preview, mount, restoreThumbnails};
 }
 
 function bindSwipe(move) {

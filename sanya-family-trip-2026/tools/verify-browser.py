@@ -90,6 +90,32 @@ def check_gallery(page, output, width):
     return count
 
 
+def check_places(page, output, width):
+    cards = page.locator('#place-cards .place-card')
+    assert cards.count() == 10
+    assert cards.nth(1).bounding_box()['y'] == cards.first.bounding_box()['y']
+    assert cards.nth(2).bounding_box()['y'] > cards.first.bounding_box()['y']
+    assert cards.nth(5 if width == 1280 else 3).bounding_box()['y'] == cards.nth(2).bounding_box()['y']
+    place = cards.first.get_attribute('data-place')
+    button = cards.first.locator('.photo')
+    button.tap() if width == 390 else button.click()
+    viewer = page.locator('#viewer')
+    assert viewer.locator('.gallery').get_attribute('data-gallery') == place
+    assert viewer.locator('#place-info').is_visible()
+    viewer.locator('#picture img[data-side="0"]').evaluate('img => img.decode()')
+    page.screenshot(path=str(output / f'place-info-{width}.png'), animations='disabled')
+    viewer.locator('#next').click()
+    assert viewer.locator('.gallery').get_attribute('data-index') == '1'
+    viewer.locator('#place-info [data-pin]').click()
+    assert not viewer.is_visible()
+    assert page.locator('#pin-info .gallery').get_attribute('data-gallery') == place
+    assert 0 <= page.locator('#map').bounding_box()['y'] <= 110
+    page.locator('[data-kind="명소"]').click()
+    assert page.locator('#results .map-thumb').count() >= 1
+    page.locator('#results').screenshot(path=str(output / f'places-map-{width}.png'))
+    page.locator('[data-kind=""]').click()
+
+
 def check_actions(page, output, width):
     # Only inspect links. Never submit an order or touch the system clipboard.
     panel = page.locator('#travel-actions')
@@ -190,10 +216,12 @@ def main():
                                 assert 0 <= start <= 110, f"Budget anchor at {start}"
                             page.screenshot(path=str(output / f"sanya-initial-{width}.png"), full_page=False)
                             check_actions(page, output, width)
+                            page.locator('#toast').wait_for(state='hidden', timeout=4000)
                             for section in ['budget','exchange','hotels','map','itinerary','places']:
                                 page.locator('#'+section).evaluate('el=>el.scrollIntoView()')
                                 page.wait_for_timeout(130)
                                 page.screenshot(path=str(output / f'{section}-{width}.png'))
+                            check_places(page, output, width)
                             photo_count = check_gallery(page, output, width)
                             page.evaluate('window.scrollTo(0,0)')
                             page.evaluate(f"async () => {{ {assertions} }}")
