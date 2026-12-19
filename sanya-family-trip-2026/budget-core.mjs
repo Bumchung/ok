@@ -1,4 +1,4 @@
-export const DEFAULT_OPTIONS = Object.freeze({ route: 'DIRECT', hotel: 'atlantis', basis: 'lowest', disneyHotel: 'explorers', infant: false, breakfast: true, gala: false, meals: 'basic', view: 'total' });
+export const DEFAULT_OPTIONS = Object.freeze({ route: 'DIRECT', hotel: 'atlantis', basis: 'lowest', disneyHotel: 'explorers', breakfast: true, gala: false, meals: 'basic', view: 'total' });
 export const TRIP_HOTELS = Object.freeze(['atlantis', 'mandarin', 'ritz', 'rosewood', 'edition']);
 export const DEFAULT_TRIP = Object.freeze({ ...DEFAULT_OPTIONS, secondHotel: 'mandarin', firstNights: 2, transferCNY: 300 });
 export const MISSING_PRICE = '가격 못 얻음 — 추정치 사용';
@@ -51,7 +51,7 @@ export function stayPlan(options = DEFAULT_TRIP) {
 
 export function selectPrice(data, query) {
   const compare = (a, b) => a.amountKRW - b.amountKRW || Number(b.party === query.party) - Number(a.party === query.party) || orderByPrice(a, b);
-  let candidates = data.rows.filter((row) => matches(row, query) && validPrice(row) && permittedProduct(row) && !row.summaryOnly && row.infantParty === Boolean(query.infant));
+  let candidates = data.rows.filter((row) => matches(row, query) && validPrice(row) && permittedProduct(row) && !row.summaryOnly && !row.infantParty);
   if (query.party) {
     const own = candidates.filter((row) => row.party === query.party);
     if (query.queryId.startsWith('HT') && query.party === 'P1') {
@@ -89,6 +89,13 @@ export function selectPrice(data, query) {
   return selected ? { ...selected, reusedParty: query.party === 'P1' && selected.party === 'P2', missingPrice, fallbackReason } : null;
 }
 
+// Old search notes stay in the seller table. Keep superseded ages out of both families' current estimates.
+function currentTerms(row) {
+  const terms = [...row.conditions, row.notes];
+  const oldAges = /(^|[^0-9])2세|6[,/]2(?![0-9])|유아용\s*침대/;
+  return terms.filter(term => !oldAges.test(term));
+}
+
 function selectedLine(id, label, selected, party) {
   return {
     id, label, party, amount: selected.amountKRW, sourceLabel: `${selected.seller}${selected.observation === 'listing' ? ' / Google 표시' : ''}`,
@@ -97,7 +104,7 @@ function selectedLine(id, label, selected, party) {
       selected.missingPrice ? `${MISSING_PRICE}: ${won(selected.amountKRW)}. ${selected.fallbackReason}` : '',
       selected.reusedParty ? '4인 기준 값을 그대로 씀 — 3인 요금은 예약 전에 확인하세요.' : '',
       selected.roomName ? `객실: ${selected.roomName}` : selected.queryId.startsWith('HT') ? '객실명 미확인' : '',
-      ...selected.conditions, selected.notes
+      ...currentTerms(selected)
     ]), roomName: selected.roomName, rowId: selected.rowId, complete: true
   };
 }
@@ -121,31 +128,10 @@ function derivedFlight(data, query) {
 
 function flightLine(data, options, party, queryId, label) {
   const query = { queryId, itemKey: queryId, party, basis: options.basis };
-  let selected = selectPrice(data, query) ?? derivedFlight(data, query);
+  const selected = selectPrice(data, query) ?? derivedFlight(data, query);
   if (!selected) return { line: missingLine(data, queryId, label, party, '해당 가족의 항공 총액과 성인/소아 1인 요금이 없습니다.'), selected: null };
-  let line = selectedLine(queryId, label, selected, party);
+  const line = selectedLine(queryId, label, selected, party);
   if (queryId === 'FL-DIRECT-RT') line.notes.unshift('SC8014 출국과 SC8013 귀국을 합친 왕복 총액입니다. 구간별 운임이 공개되지 않아 나누지 않았습니다.');
-  if (options.infant && party === 'P2') {
-    const infantQuote = selectPrice(data, { ...query, infant: true });
-    if (infantQuote) return { line: selectedLine(queryId, label, infantQuote, party), selected: infantQuote };
-    if (queryId !== 'FL-HK-HKG-SYX') {
-      line.estimate = true; line.missingPrice = true;
-      line.sourceLabel += ' / 좌석 소아 금액을 예비비로 유지';
-      line.notes.unshift(`유아 ${MISSING_PRICE}: 좌석 소아를 포함한 수집 총액 ${won(selected.amountKRW)}을 예비비로 유지합니다. 이 국제선에 적용되는 유아 운임을 얻지 못해 할인율이나 절감액을 만들지 않았습니다.`);
-      return { line, selected };
-    }
-    const p1 = selectPrice(data, { ...query, party: 'P1' }) ?? derivedFlight(data, { ...query, party: 'P1' });
-    if (!p1) return { line: missingLine(data, queryId, label, party, '유아를 동반한 견적과 유아 요금이 없습니다.'), selected };
-    const infantAmount = data.estimates.hkInfantHKD * data.fx.rates.HKD;
-    const formula = `우리 가족과 같은 좌석 3명의 총액 ${won(p1.amountKRW)} + 유아 1명 HKD ${data.estimates.hkInfantHKD}. 유아의 최종 세금/수수료는 재확인해야 합니다.`;
-    line = selectedLine(queryId, label, p1, party);
-    line.amount = round(p1.amountKRW + infantAmount);
-    line.estimate = true; line.missingPrice = true;
-    line.notes.unshift(`${MISSING_PRICE}: ${won(line.amount)}. ${formula}`);
-    line.notes.push(`유아 1인 1구간 수수료 출처: ${data.estimates.hkInfantSource}`);
-    line.sourceLabel += ' + 유아 요금 추정';
-    selected = p1;
-  }
   return { line, selected };
 }
 
@@ -158,6 +144,10 @@ function hotelLine(data, options, party, disney = false) {
   const selected = selectPrice(data, { queryId, itemKey, stayId: disney ? 'D1' : `S${nights}`, party, basis: options.basis });
   if (selected) {
     const line = selectedLine(id, label, selected, party);
+    if (selected.party === 'P2') {
+      line.estimate = true;
+      if (party === 'P2') line.notes.unshift('이전에 조회한 4인 객실료입니다. 예약 전에 7살과 4살을 입력해 정원과 조식, 총액을 확인하세요.');
+    }
     if (disney || !options.secondHotel) line.notes.unshift(`객실 1개, ${nights}박 전체 금액입니다. 두 가족은 객실 2개를 각각 예약합니다.`);
     return { line, selected };
   }
@@ -193,11 +183,28 @@ function sanyaStay(data, options, party, { key, nights }, index) {
 function disneyTickets(data, options, party) {
   const family = data.parties[party];
   const children = family.children.filter((age) => age >= 3 && age <= 11).length;
-  const rows = data.rows.filter((row) => row.queryId === 'TK-HKDL' && row.eligibleForBudget && (!row.party || row.party === 'both' || row.party === party)
-    && (!family.children.some((age) => age < 3) || row.ticketPrices.under3 === 0));
-  const offers = rows.filter((row) => validPrice(row) && row.ticketPricing?.basis === 'family_total' && row.ticketPricing.adults === family.adults && row.ticketPricing.children === children && (!row.party || row.party === 'both' || row.party === party))
-    .map((row) => ({ row, amountKRW: row.amountKRW, familyTotal: true }));
-  const unitRows = rows.filter((row) => row.ticketPricing?.basis !== 'family_total');
+  const rows = data.rows.filter((row) => row.queryId === 'TK-HKDL' && row.eligibleForBudget &&
+    (!row.party || row.party === 'both' || row.party === party));
+  const offers = [];
+  const unitRows = [];
+  for (const row of rows) {
+    const pricing = row.ticketPricing;
+    if (pricing.basis !== 'family_total') {
+      unitRows.push(row);
+      continue;
+    }
+    if (!validPrice(row)) continue;
+    if (pricing.adults === family.adults && pricing.children === children) {
+      offers.push({ row, amountKRW: row.amountKRW, familyTotal: true });
+      continue;
+    }
+    // Reprice only when the dated total is exactly the sum of the quoted individual tickets.
+    // A discounted bundle or the seller's separate search listing cannot price another family.
+    const { adult, child } = row.ticketPrices;
+    if (!Number.isFinite(adult) || !Number.isFinite(child) || pricing.unitPriceNote || pricing.adults * adult + pricing.children * child !== row.amount) continue;
+    const amountKRW = round((family.adults * adult + children * child) * data.fx.rates[row.currency]);
+    offers.push({ row, childRow: row, amountKRW, recalculated: true });
+  }
   for (const adultRow of unitRows.filter((row) => row.ticketPrices.adult !== undefined)) {
     const childRow = adultRow.ticketPrices.child !== undefined ? adultRow : unitRows.find((row) => row.ticketPrices.child !== undefined && row.site === adultRow.site && row.currency === adultRow.currency && row.observation === adultRow.observation
       && row.official === adultRow.official && row.ticketPricing.date === adultRow.ticketPricing.date && row.ticketPricing.days === adultRow.ticketPricing.days && row.ticketPricing.tier === adultRow.ticketPricing.tier);
@@ -208,15 +215,21 @@ function disneyTickets(data, options, party) {
   const preferred = options.basis === 'official' ? officialOffer ?? offers.sort(orderByPrice)[0] : offers.sort(orderByPrice)[0];
   if (preferred) {
     const missingPrice = options.basis === 'official' && !officialOffer;
-    const line = selectedLine('disney-tickets', '디즈니 입장권', { ...preferred.row, amountKRW: preferred.amountKRW, missingPrice, fallbackReason: missingPrice ? '공식 지정일 티켓 가격이 없어 수집된 다른 사이트의 가족 입장권 가격을 임시 적용했습니다.' : '' }, party);
+    const { row, childRow, amountKRW } = preferred;
+    const line = selectedLine('disney-tickets', '디즈니 입장권', { ...row, amountKRW, missingPrice,
+      fallbackReason: missingPrice ? '공식 지정일 티켓 가격이 없어 다른 판매처의 요금으로 계산했습니다.' : '',
+      // Raw family notes describe the original party, whose paid admission count may differ.
+      ...(preferred.recalculated ? { conditions: row.conditions.filter(note => !note.startsWith('조회 총액은')), notes: '' } : {})
+    }, party);
+    if (preferred.recalculated) line.estimate = true;
     line.notes.unshift(preferred.familyTotal
-      ? `성인 ${family.adults}명과 6살 ${children}명의 가족권 총액 ${preferred.row.currency} ${preferred.row.amount}을 적용했습니다. 별도 단품 검색가는 합산하지 않으며 3세 미만은 무료입니다.`
-      : `성인 2명 × ${preferred.row.currency} ${preferred.row.ticketPrices.adult} + 6살 1명 × ${preferred.childRow.currency} ${preferred.childRow.ticketPrices.child}. 3세 미만은 무료입니다.`);
+      ? `성인 ${family.adults}명과 아동 ${children}명의 가족권 총액 ${row.currency} ${row.amount.toLocaleString('ko-KR')}을 적용했습니다.`
+      : `성인 ${family.adults}명 × ${row.currency} ${row.ticketPrices.adult.toLocaleString('ko-KR')} + 아동 ${children}명 × ${childRow.currency} ${childRow.ticketPrices.child.toLocaleString('ko-KR')} = ${won(amountKRW)}.${preferred.recalculated ? ' 지정일 1일권 단가로 계산한 예상액입니다. 결제 전 총액을 확인하세요.' : ''}`);
     return line;
   }
   const prices = data.estimates.disneyTicketHKD[options.basis];
-  const amount = (family.adults * prices.adult + prices.child) * data.fx.rates.HKD;
-  return estimatedLine(data, 'disney-tickets', '디즈니 입장권', amount, party, [`${MISSING_PRICE}: 성인 2명 × HKD ${prices.adult} + 6살 1명 × HKD ${prices.child} = ${won(amount)}.`, '12/27 지정일 티켓의 확정 가격이 아닌 참고 예산입니다. 3세 미만은 무료이며 유아 탑승 선택과 별개입니다.'], { missingPrice: true, sourceUrl: data.estimates.disneyTicketSource });
+  const amount = (family.adults * prices.adult + children * prices.child) * data.fx.rates.HKD;
+  return estimatedLine(data, 'disney-tickets', '디즈니 입장권', amount, party, [`${MISSING_PRICE}: 성인 ${family.adults}명 × HKD ${prices.adult} + 아동 ${children}명 × HKD ${prices.child} = ${won(amount)}.`, '12/27 지정일 티켓의 실제 가격은 예약 전에 확인하세요.'], { missingPrice: true, sourceUrl: data.estimates.disneyTicketSource });
 }
 
 function breakfastCost(data, options, { line, selected }) {
@@ -227,9 +240,10 @@ function breakfastCost(data, options, { line, selected }) {
   if (coverage === 'all') return { cost: 0, note: prefix + '조회한 객실 요금에 가족 조식이 포함돼 있어 따로 더하지 않았습니다.' };
   if (coverage === 'adults_child_extra') {
     const { breakfastChildAmount: extra, breakfastChildCurrency: currency } = selected;
+    const paid = data.parties[line.party].children.filter(age => age >= 6 && age <= 11);
     return {
-      cost: extra * nights * data.fx.rates[currency] / data.fx.rates.CNY,
-      note: prefix + `6살 아이 조식비 ${currency} ${extra} × ${nights}회만 더했습니다.`
+      cost: extra * paid.length * nights * data.fx.rates[currency] / data.fx.rates.CNY,
+      note: prefix + `${paid.map(age => age + '살').join(', ')} 조식비 ${currency} ${extra} × ${paid.length}명 × ${nights}회를 더했습니다.`
     };
   }
   if (coverage === 'none') return { cost: rate * nights, note: prefix + `조식 불포함 객실로, 가족 조식비 CNY ${rate} × ${nights}회를 더했습니다.` };
@@ -253,10 +267,11 @@ function familyBudget(data, options, party, stays) {
   const breakfasts = hotels.map((hotel) => breakfastCost(data, options, hotel));
   const breakfast = breakfasts.reduce((total, item) => total + item.cost, 0);
   const breakfastNotes = breakfasts.map((item) => item.note);
-  const hkMeals = options.route === 'HK' ? (family.adults * data.estimates.disneyMealHKD.adult + data.estimates.disneyMealHKD.child) * data.fx.rates.HKD : 0;
+  const meal = data.estimates.disneyMealHKD;
+  const hkMeals = options.route === 'HK' ? (family.adults * meal.adult + family.children.length * meal.child) * data.fx.rates.HKD : 0;
   lines.push(estimatedLine(data, 'meals', '식사', (baseMeals + breakfast) * data.fx.rates.CNY + hkMeals, party,
     [`싼야 점심과 저녁 CNY ${data.estimates.mealsCNY[options.meals]} × ${nights}일. 도착일과 출국일은 합쳐 하루분으로 잡은 가족 단위 추정치입니다.`, ...breakfastNotes,
-      ...(options.route === 'HK' ? ['홍콩은 성인 HKD 190 × 2명 + 6살 HKD 125 한 끼와 간식 예산입니다. 2살은 나눠 먹는 것으로 가정했습니다.'] : [])]));
+      ...(options.route === 'HK' ? [`홍콩에서 먹을 한 끼와 간식 예산은 성인 ${family.adults}명 × HKD ${meal.adult} + 아동 ${family.children.length}명 × HKD ${meal.child}입니다.`] : [])]));
   const sanyaTransfer = data.estimates.transfers.sanyaCNY.basic;
   const transferAmount = sanyaTransfer * 2 * data.fx.rates.CNY + (options.route === 'HK' ? data.estimates.transfers.hongkongHKD * 2 * data.fx.rates.HKD : 0);
   lines.push(estimatedLine(data, 'transfers', '공항 이동', transferAmount, party,
@@ -281,15 +296,19 @@ function familyBudget(data, options, party, stays) {
   const lastHotel = stays.at(-1).key;
   const galaHotel = data.estimates.galaUSD[lastHotel] ? lastHotel : 'ritz';
   const galaRates = data.estimates.galaUSD[galaHotel];
-  const gala = options.gala ? (galaRates.adult * family.adults + galaRates.child) * data.fx.rates.USD : 0;
+  const galaChildren = family.children.filter(age => age >= 6 && age <= 11);
+  const gala = options.gala ? (galaRates.adult * family.adults + galaRates.child * galaChildren.length) * data.fx.rates.USD : 0;
   lines.push(estimatedLine(data, 'gala', '12/31 갈라 디너', gala, party,
-    options.gala ? [`${MISSING_PRICE} (${won(gala)}). ${galaHotel !== lastHotel ? '마지막 숙소의 요금을 알 수 없어 ' : ''}2025년 ${data.hotels.find((item) => item.key === galaHotel)?.name} 요금으로 계산했습니다. 성인 USD ${galaRates.adult} × 2명 + 6살 USD ${galaRates.child}.`, '2026년 요금, 2살 요금과 의무 참석 여부는 미확인입니다. 평소 저녁 식비는 예비비로 유지했습니다.'] : ['선택하지 않아 0원입니다. 호텔이 갈라 참석을 의무로 정하면 추가됩니다.'],
+    options.gala ? [`${MISSING_PRICE} (${won(gala)}). ${galaHotel !== lastHotel ? '마지막 숙소의 요금을 알 수 없어 ' : ''}2025년 ${data.hotels.find((item) => item.key === galaHotel)?.name} 요금으로 계산했습니다. 성인 USD ${galaRates.adult} × ${family.adults}명 + ${galaChildren.map(age => age + '살').join(', ')} USD ${galaRates.child} × ${galaChildren.length}명.`,
+      ...(family.children.includes(4) ? ['4살 요금은 확인하지 못해 합계에서 뺐습니다.'] : []),
+      '2026년 요금과 의무 참석 여부는 미확인입니다. 평소 저녁 식비는 예비비로 유지했습니다.'] : ['선택하지 않아 0원입니다. 호텔이 갈라 참석을 의무로 정하면 추가됩니다.'],
     { sourceUrl: data.estimates.galaSource, estimate: options.gala, missingPrice: options.gala }));
   return { label: family.label, total: sum(lines), lines, complete: lines.every((line) => line.complete), warnings: unique(lines.flatMap((line) => line.notes.filter((note) => note.includes(MISSING_PRICE)))) };
 }
 
 export function calculateBudget(data, input = {}) {
   const options = { ...DEFAULT_OPTIONS, ...input };
+  delete options.infant; // Legacy shared links can still contain this switch.
   if (!['DIRECT', 'HK'].includes(options.route) || !['lowest', 'official'].includes(options.basis) || !['P1', 'P2', 'total'].includes(options.view) || !['basic', 'comfortable'].includes(options.meals)) throw new Error('지원하지 않는 계산 조건입니다.');
   if (!data.disneyHotels.some((item) => item.key === options.disneyHotel)) throw new Error('지원하지 않는 호텔입니다.');
   const stays = stayPlan(options);
@@ -307,7 +326,7 @@ export function calculateBudget(data, input = {}) {
       p2Hotel.roomDifferenceNote = '우리 가족은 일반 객실, 김윤중 님 가족은 4인으로 조회된 2베드룸 스위트를 적용해 호텔비가 다릅니다.';
     } else if (p2Hotel.rowId && !data.rows.find((row) => row.rowId === p2Hotel.rowId)?.official && !twoBedroom(p2Hotel.roomName) && !/suite|스위트/i.test(p2Hotel.roomName ?? '')) {
       p2Hotel.roomDifferenceNote = p2Hotel.hotelKey === 'ritz'
-        ? '공식 사이트에서 확인한 리조트 뷰 룸은 최대 3명이며 유아용 침대 1개를 둘 수 있습니다. 선택한 객실에 2살 아이를 포함해 네 명이 묵을 수 있는지 호텔에 확인하세요.'
+        ? '공식 리조트 뷰 룸은 최대 3명입니다. 7살과 4살을 포함해 네 명이 함께 묵을 수 있는 객실을 호텔에 확인하세요.'
         : '4인 조건으로 검색한 요금입니다. 아이 두 명을 포함해 한 객실에 묵을 수 있는지 예약 전에 호텔에 확인하세요.';
     }
   }

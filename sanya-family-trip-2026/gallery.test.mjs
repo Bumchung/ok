@@ -40,12 +40,14 @@ test('all hotels and attractions have slides, with resort views grouped once', (
   assert.ok(albums.get('ritz').filter(p=>p.file.startsWith('ritz-yalong')).every(p=>p.caption.includes('인근')));
 });
 
-test('each hotel has two age recommendations, four SWOT entries and source links', () => {
+test('each hotel covers the 6- and 7-year-olds and the 4-year-old, SWOT and source links', () => {
   assert.deepEqual(new Set(Object.keys(families)), new Set(TRIP_HOTELS));
   for (const family of Object.values(families)) {
-    for (const field of ['six','two','strength','weakness','opportunity','threat']) {
+    for (const field of ['older','four','strength','weakness','opportunity','threat']) {
       assert.ok(family[field]?.trim());
     }
+    assert.doesNotMatch(JSON.stringify(family), /(?:^|[^0-9])2살|6살 두|유아용 침대/);
+    if (family.breakfast) assert.ok(family.breakfastBasis);
     assert.ok(family.sources.length && family.sources.every(([label,url])=>label && url.startsWith('https://')));
   }
 });

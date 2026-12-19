@@ -6,7 +6,7 @@
 
 | 장소 | 열린 출처 | 카드에서 사용한 근거와 한계 |
 |---|---|---|
-| 아쿠아벤처 | [공식 이용 규정](https://www.atlantissanya.com/terms-property) | Splashers 1~5층은 0.92~1.22m로 제한합니다. 100을 곱해 92~122cm로 표시하며 2살의 입장 가능 시설은 방문 전 확인합니다. |
+| 아쿠아벤처 | [공식 이용 규정](https://www.atlantissanya.com/terms-property) | Splashers 1~5층은 0.92~1.22m로 제한합니다. 100을 곱해 92~122cm로 표시하며 세 아이가 함께 이용할 수 있는 시설은 방문 전 확인합니다. |
 | 로스트 챔버스 | [공식 소개](https://www.atlantissanya.com/marine-and-waterpark/the-lost-chambers-aquarium) | 수조 전시 관람을 안내합니다. 수중 체험과 전면 실내라는 설명은 사용하지 않았습니다. |
 | 야룽베이 해변 | [관광청 안내](https://www.visitsanya.com/destination/yalong-bay) | 해변, 모래와 해안 활동을 안내합니다. 파도와 보호자 동행은 방문자가 판단할 조건입니다. |
 | 난산 문화관광구 | [관광청 안내](https://www.visitsanya.com/destination/nanshan-culture-tourism-zone) | 관음상과 문화관광구를 소개합니다. 아이들에게는 짧은 코스만 제안합니다. |

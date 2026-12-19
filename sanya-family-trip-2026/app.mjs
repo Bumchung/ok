@@ -57,7 +57,7 @@ function readOptions(changed, nights) {
   $('#transferCNY').value = transferCNY;
   return {
     route, hotel:$('#hotel').value, secondHotel:$('#secondHotel').value, firstNights, transferCNY,
-    basis:values.get('basis'), disneyHotel:$('#disneyHotel').value, infant:$('#infant').checked,
+    basis:values.get('basis'), disneyHotel:$('#disneyHotel').value,
     breakfast:$('#breakfast').checked, gala:$('#gala').checked, meals:values.get('meals'), view:values.get('view'),
   };
 }
@@ -70,7 +70,7 @@ function renderSummary(options, result) {
   $('#trip-overview').innerHTML = `<div><small>${hk?'홍콩 디즈니 호텔 1박 후 싼야':'지난 경유 / 싼야 5박'}</small><b>${title}</b></div><div><small>두 가족 예상액</small><b>${money(total)} ›</b></div>`;
   $('#recommendation-title').textContent = options.hotel==='atlantis' && options.secondHotel==='mandarin'
     ? '아틀란티스에서는 워터파크와 수족관 중 한 곳을 고릅니다. 만다린 오리엔탈로 옮긴 뒤에는 바닷가에서 느긋하게 쉽니다.'
-    : `${stops[0].name}에서 ${stops[0].nights}박을 보내고 ${stops[1].date.split(' ')[0]}에 ${stops[1].name}에 체크인합니다. 이날은 외출 없이 아이들의 낮잠 시간을 비워 둡니다.`;
+    : `${stops[0].name}에서 ${stops[0].nights}박을 보내고 ${stops[1].date.split(' ')[0]}에 ${stops[1].name}에 체크인합니다. 이날은 아이들이 쉴 수 있게 외출 일정을 비워 둡니다.`;
   stops.forEach((t,i)=>{
     const slot = i?'second':'first';
     $('#'+slot+'-pic').innerHTML = `${photo(t.key,{eager:true})}<span>${i?'두 번째':'첫'} 숙소</span>`;
@@ -86,11 +86,11 @@ function renderSummary(options, result) {
   $('#segment-table').innerHTML = `<table><thead><tr><th>숙박 구간</th><th>우리 가족</th><th>김윤중 님 가족</th></tr></thead><tbody>${rows.map(([date,name,n,id])=>
     `<tr><td><b>${name} ${n}박</b><small>${date}</small></td>${['P1','P2'].map(p=>`<td>${money(result.families[p].lines.find(l=>l.id===id).amount)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const reused = result.families.P1.lines.filter(l=>l.hotelKey && l.notes.some(n=>n.includes('4인 기준 값을'))).map(l=>hotels[l.hotelKey].short);
-  $('#hero-basis').textContent = `싼야 숙박비는 ${result.nights}박 조회가를 숙박일 수에 따라 나눈 추정액입니다. ${reused.length ? reused.join(', ')+'의 3인 요금은 4인 가격으로 대신했습니다. ' : ''}실제 날짜의 객실 정원, 연박 할인과 조식 조건을 확인하세요.${options.basis==='official'?' 공식가가 없으면 다른 판매처의 가격을 썼습니다.':''}`;
+  $('#hero-basis').textContent = `싼야 숙박비는 ${result.nights}박 조회가를 숙박일 수에 따라 나눈 추정액입니다. ${reused.length ? reused.join(', ')+'의 3인 요금은 4인 가격으로 대신했습니다. ' : ''}김윤중 님 가족은 7살과 4살이 함께 묵을 수 있는지, 조식과 숙박 요금이 달라지는지 확인하세요.${options.basis==='official'?' 공식가가 없으면 다른 판매처의 가격을 썼습니다.':''}`;
   $('#questions').innerHTML = [
     ['숙소는 언제 옮기나요?',`${stops[1].date.split(' ')[0]}에 ${stops[0].name}에서 출발합니다. 짐을 맡길 곳과 두 번째 호텔의 이른 입실 가능 여부를 문의하세요.`],
     ['네 명이 한 방에 묵을 수 있나요?',stops.map(t=>hotels[t.key].caution).join(' ')],
-    ['아이 낮잠과 비 오는 날 일정은요?','호텔에 머무는 날에는 오후 1시부터 3시까지 비워 둡니다. 날짜별 일정의 B안에서 비가 올 때 갈 곳을 보세요.'],
+    ['아이들 휴식 시간과 비 오는 날 일정은요?','호텔에 머무는 날에는 오후 1시부터 3시까지 비워 둡니다. 날짜별 일정의 B안에서 비가 올 때 갈 곳을 보세요.'],
     ['총액에 무엇이 들어가나요?',`두 가족 합계 ${money(total)}입니다. 항공권, 숙소, 식사, 이동, 수하물과 보험을 반영했습니다. ${hk?'홍콩 숙박과 디즈니 입장권도 포함합니다. ':''}싼야에서 따로 사는 입장권과 개인 쇼핑비는 별도입니다.`],
     ['귀국편은 몇 시인가요?','1월 1일 현지 시각 14:55 싼야 출발, 지난을 거쳐 한국 시각 22:50 인천 도착 예정입니다. 발권 전 운항 시각을 확인하세요.']
   ].map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('');
@@ -157,6 +157,7 @@ function rowGroupKey(row) { return [row.queryId, row.itemKey, row.stayId || '', 
 function rowGroupTitle(row) {
   const item = hotelNames[row.itemKey] || queryNames[row.queryId] || row.itemKey;
   const stay = row.stayId === 'S5' ? '12/27–1/1, 5박' : row.stayId === 'S4' ? '12/28–1/1, 4박' : row.stayId === 'D1' ? '12/27–28, 1박' : '';
+  if (row.queryId==='TK-HKDL') return '디즈니 입장권 / 최초 조회 기준';
   return `${item}${/cheapest-nonstop/.test(row.itemKey) ? ' / 새벽 LCC, 계산 제외' : ''}${stay ? ` / ${stay}` : ''} / ${familyName(row.party || '공통')}`;
 }
 function visibleRow(row, filter) {
@@ -185,7 +186,7 @@ function renderPrices() {
       const notes = [...new Set([...conditions, ...strings(row.notes)])];
       return `<tr data-row-id="${escape(row.rowId)}" data-seller="${escape(row.seller || row.site)}" data-amount="${row.status === 'ok' ? escape(row.amount) : ''}" data-currency="${escape(row.currency)}"><td><strong>${escape(row.seller || row.site)}</strong><span class="small">${escape(statusLabel(row))}${row.observation ? ` / ${escape(observationLabel(row))}` : ''}</span><div class="badges">${row.official ? '<span class="pill">공식 판매처</span>' : ''}${row.status === 'ok' && row.amountKRW === lowest ? '<span class="pill">표시 최저</span>' : ''}${row.budgetExclusionReasons?.length || row.eligibleForBudget === false && !row.official ? '<span class="pill warn">계산 제외</span>' : ''}</div></td>
       <td><strong>${row.status === 'ok' && Number.isFinite(row.amountKRW) ? money(row.amountKRW) : '가격 못 얻음'}</strong>${row.currency && row.currency !== 'KRW' && row.amount != null ? `<span class="small">${escape(row.currency)} ${Number(row.amount).toLocaleString('ko-KR')}</span>` : ''}</td>
-      <td><strong>${escape(row.roomName || (hotel ? '객실 이름 미확인' : row.flight?.fareBrand || '운임 종류는 조건 상세 참조'))}</strong>${hotel ? '<span class="pill warn">같은 객실인지 미확인</span>' : ''}<p class="condition-flags">세금 ${yesNo(row.taxesIncluded, '포함', '별도')} / 환불 ${yesNo(row.refundable, '가능, 수수료 확인', '불가')}${hotel ? ` / 조식 ${yesNo(row.breakfastIncluded, '포함, 인원 확인', '별도')}` : row.queryId.startsWith('FL-') ? ` / 위탁 ${yesNo(row.checkedBagIncluded, '포함', '별도')}` : ''}</p><details><summary>조건 상세</summary><p>${escape(notes.join('\n\n') || '세부 조건을 얻지 못했습니다.')}</p></details></td>
+      <td><strong>${escape(row.roomName || (hotel ? '객실 이름 미확인' : row.flight?.fareBrand || '운임 종류는 조건 상세 참조'))}</strong>${hotel ? '<span class="pill warn">같은 객실인지 미확인</span>' : ''}<p class="condition-flags">세금 ${yesNo(row.taxesIncluded, '포함', '별도')} / 환불 ${yesNo(row.refundable, '가능, 수수료 확인', '불가')}${hotel ? ` / 조식 ${yesNo(row.breakfastIncluded, '포함, 인원 확인', '별도')}` : row.queryId.startsWith('FL-') ? ` / 위탁 ${yesNo(row.checkedBagIncluded, '포함', '별도')}` : ''}</p><details><summary>처음 조회한 조건</summary><p>${escape(notes.join('\n\n') || '세부 조건을 얻지 못했습니다.')}</p></details></td>
       <td><strong>${timeText(row.capturedAt)}</strong>${link(row.url, row.observation === 'listing' ? 'Google 조회 화면 ↗' : '조회한 페이지 ↗')}</td></tr>`;
     }).join('')}</tbody></table></div></details>`;
   }).join('') || '<p class="notice">이 항목의 수집 행이 아직 없습니다. 계산기에는 가격을 얻지 못했다고 표시하고 추정치를 씁니다.</p>';
@@ -194,19 +195,19 @@ function renderPrices() {
 function renderRitzChecklist(options) {
   const gap = ritzRoomPriceGap(data, options.route);
   $('#ritz-room-gap').textContent = gap
-    ? `호텔이 2살 아이를 포함한 4인 투숙과 같은 요금을 허용하면 김윤중 님 가족도 일반 객실의 3인 공식가를 쓸 수 있습니다. ${gap.nights}박 객실료 차액은 ${money(gap.suite.amountKRW)} − ${money(gap.standard.amountKRW)} = ${money(gap.gapKRW)}이며 호텔 답변 전에는 예산에서 빼지 않습니다.`
-    : '호텔이 2살 아이를 포함한 4인 투숙과 같은 요금을 허용하면 김윤중 님 가족도 일반 객실의 3인 공식가를 쓸 수 있습니다. 같은 숙박일의 두 공식 가격을 얻지 못해 차액은 표시하지 않습니다.';
+    ? `같은 ${gap.nights}박을 조회했을 때 4인 스위트는 ${money(gap.suite.amountKRW)}, 3인 일반 객실은 ${money(gap.standard.amountKRW)}이었습니다. 객실 정원이 달라 차액 ${money(gap.gapKRW)}을 예산에서 빼지 않았습니다.`
+    : '조회한 일반 객실의 정원은 3명입니다. 네 명이 함께 묵을 객실의 요금을 호텔에 확인하세요.';
   $('#ritz-room-sources').innerHTML = gap ? `${link(gap.standard.url, `${gap.nights}박 일반 객실과 정원 규정`)}${link(gap.suite.url, `${gap.nights}박 4인 스위트 요금`)}` : link('./research/summary.md', '수집한 객실 조건');
 }
 
 function renderContent() {
   const tasks = [
-    {id:'split',title:'두 호텔에 실제 숙박일로 다시 견적을 받습니다.',body:'3인실과 4인실을 각각 문의하고 조식 인원, 취소 기한, 입장권과 연박 조건을 비교합니다.'},
-    {id:'move',title:'숙소를 옮기는 날의 차량과 낮잠 장소를 정합니다.',body:'짐과 유모차를 실을 차량을 미리 예약합니다. 늦은 퇴실이나 이른 입실이 가능한지 호텔에 묻습니다.'},
+    {id:'split-rooms',title:'두 호텔에 실제 숙박일로 다시 견적을 받습니다.',body:'3인실과 4인실을 각각 문의하고 조식 인원, 취소 기한, 입장권과 연박 조건을 비교합니다.'},
+    {id:'move-kids',title:'숙소를 옮기는 날의 차량과 아이들이 쉴 장소를 정합니다.',body:'7살, 6살, 4살 아이에게 맞는 카시트와 유모차를 실을 공간이 있는지 물어봅니다. 늦은 퇴실이나 이른 입실이 가능한지 호텔에 묻습니다.'},
     ...checklist,
   ];
   $('#checklist-items').innerHTML = tasks.map((item) => `<article class="check-card"><input type="checkbox" id="check-${escape(item.id)}"><div><label for="check-${escape(item.id)}">${escape(item.title)}</label><p>${escape(item.body)}</p>${sourceLinks(item.sourceIds)}</div></article>`).join('');
-  $('#checklist-items').insertAdjacentHTML('beforeend', '<article class="check-card" id="ritz-crib-check"><input type="checkbox" id="check-ritz-crib"><div><label for="check-ritz-crib">리츠칼튼 일반 객실에 2살 아이를 유아용 침대로 넣을 수 있는지 호텔에 묻습니다.</label><p id="ritz-room-gap"></p><div id="ritz-room-sources" class="inline-sources"></div></div></article>');
+  $('#checklist-items').insertAdjacentHTML('beforeend', '<article class="check-card" id="ritz-room-check"><input type="checkbox" id="check-ritz-room"><div><label for="check-ritz-room">리츠칼튼에 성인 2명과 7살, 4살 아이가 한 방에 묵을 수 있는 객실을 문의합니다.</label><p id="ritz-room-gap"></p><div id="ritz-room-sources" class="inline-sources"></div></div></article>');
   $('#weather-summary').textContent = climate.summary;
   $('#weather-note').textContent = climate.note;
   $('#weather-cards').innerHTML = climate.cities.map((city) => `<article class="weather-card"><h3>${escape(city.name)}</h3><div class="weather-period">${escape(city.period)}</div><div class="weather-stats">${[['최고', city.high, '°C'], ['최저', city.low, '°C'], ['평균', city.mean, '°C'], ['강수', city.rain, 'mm']].map(([label, value, unit]) => `<div class="weather-stat"><span>${label}</span><strong>${value == null ? '미확인' : `${escape(value)}<small>${unit}</small>`}</strong></div>`).join('')}</div><p><strong>${escape(city.body)}</strong></p>${sourceLinks(city.sourceIds)}</article>`).join('');

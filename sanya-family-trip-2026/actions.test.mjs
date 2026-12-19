@@ -21,7 +21,8 @@ for (const route of ['DIRECT','HK']) {
         const options = {...DEFAULT_TRIP, route, hotel, secondHotel, firstNights:split-start};
         const stays = [[hotel,dates[start],dates[split]], [secondHotel,dates[split],dates.at(-1)]];
         assert.deepEqual(segments(options).map(s=>[s.key,s.arrive,s.leave]), stays);
-        const message = rideRequest(options);
+        const message = rideRequest(options,data.parties);
+        assert.match(message,/7人（4位成人，3名儿童，分别为7岁、6岁、4岁）/);
         assert.ok(message.includes(dates[split]));
         const from = message.indexOf(hotels[hotel].english);
         assert.ok(from >= 0 && message.indexOf(hotels[secondHotel].english) > from);
@@ -39,7 +40,7 @@ for (const route of ['DIRECT','HK']) {
             assert.equal(params.get('no_rooms'), '1');
             assert.equal(params.get('group_adults'), String(family.adults));
             assert.equal(params.get('group_children'), String(family.children.length));
-            assert.deepEqual(params.getAll('age').map(Number), family.children);
+            assert.deepEqual(params.getAll('age').map(Number), party==='P2' ? [7,4] : [6]);
           });
         }
       }
@@ -60,7 +61,7 @@ for (const route of ['DIRECT','HK']) {
       if (route === 'HK') {
         assert.ok(data.rows.some(r=>r.itemKey===disneyHotel && r.party===party && r.url===disney[0].href));
         assert.match(disney[1].href, /general-tickets/);
-        assert.equal(disney[1].note.includes('만 3세 미만 무료'),party==='P2');
+        assert.equal(disney[1].note,party==='P2' ? '12/27 / 성인 2명, 아동 2명' : '12/27 / 성인 2명, 아동 1명');
       }
       assert.match(steps.at(-4).note, route === 'HK' ? /UO250/ : /SC8014/);
       assert.match(steps.at(-3).key, /^move-/);

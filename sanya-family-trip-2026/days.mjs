@@ -11,11 +11,11 @@ const directions = (origin, destination) =>
 
 // Short outings for the first full day at each resort. Keep the next day open.
 const outings = {
-  atlantis: ['aquaventure', '물놀이', '아쿠아벤처에서 물놀이', '아이들이 들어갈 수 있는 구역을 먼저 묻고 한 곳에서만 놉니다.', '수족관까지 비를 피할 수 있는지 확인하고 어려우면 숙소에서 쉽니다.'],
-  mandarin: ['luhuitou', '공원 산책', '루후이터우에서 바다 보기', '낮잠 뒤 사슴상까지 걸어 보고 해가 지기 전에 돌아옵니다.', '언덕길 대신 호텔에서 차를 마시며 쉽니다.'],
+  atlantis: ['aquaventure', '물놀이', '아쿠아벤처에서 물놀이', '세 아이의 키를 알려 주고 함께 이용할 수 있는 물놀이 구역을 묻습니다.', '수족관까지 비를 피할 수 있는지 확인하고 어려우면 숙소에서 쉽니다.'],
+  mandarin: ['luhuitou', '공원 산책', '루후이터우에서 바다 보기', '4살 아이의 걸음에 맞춰 사슴상까지 걸어 보고 해가 지기 전에 돌아옵니다.', '언덕길 대신 호텔에서 차를 마시며 쉽니다.'],
   ritz: ['yalong-beach', '모래놀이', '야룽베이 해변에서 모래놀이', '모래성을 쌓고 점심 전에 돌아옵니다.', '해변 산책은 미루고 호텔에서 간식을 먹습니다.'],
-  rosewood: ['lost-chambers', '수족관', '로스트 챔버스에서 물고기 찾기', '낮잠 뒤 아이들이 좋아하는 물고기를 하나씩 찾아봅니다.', '수족관까지 비를 피할 수 있는지 확인하고 어려우면 호텔에서 쉽니다.'],
-  edition: ['cdf', '하이탕베이', '하이탕베이에서 산책과 쇼핑', '낮잠 뒤 CDF 면세성에서 한 구역만 둘러봅니다.', '야외 산책을 빼고 매장 한 곳만 들릅니다.'],
+  rosewood: ['lost-chambers', '수족관', '로스트 챔버스에서 물고기 찾기', '4살 아이가 고른 색깔의 물고기를 6살과 7살이 찾아봅니다.', '수족관까지 비를 피할 수 있는지 확인하고 어려우면 호텔에서 쉽니다.'],
+  edition: ['cdf', '하이탕베이', '하이탕베이에서 산책과 쇼핑', '오후에 CDF 면세성에서 한 구역만 둘러봅니다.', '야외 산책을 빼고 매장 한 곳만 들릅니다.'],
 };
 
 function dining(key, offset, link) {
@@ -46,7 +46,7 @@ function planDay(day, index, options, first, second, link) {
         link(directions(disney, 'Hong Kong Disneyland Park'), '호텔 → 디즈니랜드'),
         link(maps(disney + ' restaurant'), '호텔 식당 찾기'),
       ],
-      plans: ['가족마다 하고 싶은 놀이를 하나씩 고릅니다.', '실내 공연 시간을 먼저 보고 동선을 줄입니다.', '공원에서 저녁을 먹지 않고 숙소로 돌아옵니다.'],
+      plans: ['세 아이가 함께 탈 수 있는 놀이기구를 먼저 고릅니다.', '실내 공연 시간을 먼저 보고 동선을 줄입니다.', '공원에서 저녁을 먹지 않고 숙소로 돌아옵니다.'],
     };
   }
 
@@ -74,14 +74,14 @@ function planDay(day, index, options, first, second, link) {
     plan.pace = '이동 후 휴식';
     plan.events = [
       { time: '아침', text: `${hotel.short}에 이른 입실과 짐 보관 가능 여부를 묻습니다.` },
-      { time: '오전', text: `${from.short}에서 체크아웃합니다. 유모차와 낮잠 짐은 따로 둡니다.` },
+      { time: '오전', text: `${from.short}에서 체크아웃합니다. 차 안에서 쓸 아이들 가방은 따로 챙깁니다.` },
       { time: '점심', text: '새 숙소에 짐을 맡기고 호텔 안에서 식사합니다.' },
       { time: '입실 뒤', text: '아이들이 쉴 방부터 짐을 풀고 저녁까지 숙소에서 쉽니다.' },
     ];
-    plan.rest = '13:00~15:00은 2살 아이 낮잠 시간입니다. 객실이 준비되지 않으면 호텔에 조용히 쉴 곳을 묻습니다.';
-    plan.note = '두 가족의 짐과 유모차까지 실을 수 있는 차량을 전날 예약합니다.';
+    plan.rest = '13:00~15:00에는 세 아이가 쉽니다. 입실이 늦어지면 호텔에 아이들과 조용히 쉴 곳을 묻습니다.';
+    plan.note = '전날 차량을 예약할 때 일곱 명이 탈 수 있는지, 짐을 실을 공간과 아이용 카시트가 있는지 묻습니다.';
     plan.links.push(link(directions(from.english, hotel.english), '두 호텔 길찾기'));
-    plan.plans = ['한 객실이라도 먼저 쓸 수 있게 요청합니다.', '숙소 입구에서 바로 차를 타고 관광 없이 이동합니다.', '늦은 체크아웃이 가능하면 첫 숙소에서 낮잠을 재운 뒤 이동합니다.'];
+    plan.plans = ['한 객실이라도 먼저 쓸 수 있게 요청합니다.', '숙소 입구에서 바로 차를 타고 관광 없이 이동합니다.', '늦게 체크아웃할 수 있으면 첫 숙소에서 쉬었다가 이동합니다.'];
   } else if (offset === 1 && index !== 4) {
     const [id, label, title, choice, rainy] = outings[key];
     const place = places.find(item => item.id === id);
@@ -99,11 +99,11 @@ function planDay(day, index, options, first, second, link) {
     plan.note = '출발 전에 운영시간과 아이 동반 조건, 입장료를 확인합니다.';
     const destination = new URL(place.mapUrl).searchParams.get('query');
     plan.links.push(link(directions(hotel.english, destination), '호텔 → 명소'), link(place.sourceUrl, '명소 안내'));
-    plan.plans = [choice, rainy, '가족별로 나눠 2살 아이는 숙소에서 더 쉬게 합니다.'];
+    plan.plans = [choice, rainy, '지친 아이는 보호자와 숙소에서 쉬고 다른 아이들은 남은 어른들과 일정을 이어갑니다.'];
   } else {
     plan.label = '호텔 휴식';
     plan.title = `${hotel.short}에서 느긋하게 보내는 하루`;
-    plan.plans = ['오전에는 숙소에서 산책하고 오후에는 가족사진을 찍습니다.', '실내에서 아이들이 좋아한 사진을 함께 고릅니다.', '낮잠을 길게 자고 오후 약속을 비워 둡니다.'];
+    plan.plans = ['오전에는 숙소에서 산책하고 오후에는 가족사진을 찍습니다.', '실내에서 아이들이 좋아한 사진을 함께 고릅니다.', '오후 일정을 비우고 아이마다 원하는 만큼 쉽니다.'];
     plan.links.push(link(maps(hotel.english), '호텔 지도'));
   }
 
@@ -115,10 +115,11 @@ function planDay(day, index, options, first, second, link) {
     if (index !== move) {
       plan.label = '마지막 밤';
       plan.title = `${hotel.short}에서 보내는 마지막 밤`;
-      plan.plans[0] = '낮잠 전에 귀국 짐을 챙기고 오후에 가족사진을 남깁니다.';
+      plan.plans[0] = '점심 전에 귀국 짐을 챙기고 오후에 가족사진을 남깁니다.';
     }
     plan.events = [...plan.events.filter(event => event.time !== '저녁'), { time: '저녁', text: dinner }];
-    plan.note = '갈라 디너 참석 의무와 요금은 미확정입니다. 아이들의 평소 취침 시간에 맞춰 마칩니다.';
+    const galaNote = '갈라 디너 참석 의무와 요금은 미확정입니다. 아이들의 평소 취침 시간에 맞춰 마칩니다.';
+    plan.note = index === move ? plan.note + ' ' + galaNote : galaNote;
   }
   plan.links.push(...dining(key, offset, link));
   return plan;

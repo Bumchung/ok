@@ -33,10 +33,9 @@ export function travelSteps(data, options, party) {
   }
   add('documents','여권과 영문 이름','만료일 확인, 탑승자 영문명 대조','중국 무비자',source('china-visa'));
 
-  const infant = party==='P2' && options.infant;
   const flight = (id, title, date) => {
     const row = lookup(id,'google_flights');
-    add(id+(infant?'-infant':''),title, date+' / '+row.flight.numbers.join(' ↔ '),'항공권 찾기',row.url);
+    add(id,title, date+' / '+row.flight.numbers.join(' ↔ '),'항공권 찾기',row.url);
   };
   if (hk) {
     flight('FL-HK-ICN-HKG','인천 → 홍콩','12/27');
@@ -45,7 +44,7 @@ export function travelSteps(data, options, party) {
     const lodge = options.disneyHotel;
     add(lodge, lodge==='explorers'?'디즈니 익스플로러스 로지':'디즈니 할리우드 호텔',
       '12/27 – 12/28 / 1박','객실 찾기',lookup('HT-HKDL','official',lodge).url);
-    const tickets = '12/27 / 성인 2명, 아동 1명' + (party==='P2' ? ' (만 3세 미만 무료)' : '');
+    const tickets = `12/27 / 성인 ${family.adults}명, 아동 ${family.children.length}명`;
     add('disney','홍콩 디즈니랜드',tickets,'입장권 찾기','https://www.hongkongdisneyland.com/ko/book/general-tickets');
   } else flight('FL-DIRECT-RT','인천 ↔ 싼야','12/27 – 1/1');
 
@@ -62,9 +61,12 @@ export function travelSteps(data, options, party) {
   return steps;
 }
 
-export function rideRequest(options) {
+export function rideRequest(options, parties) {
+  const families = Object.values(parties);
+  const adults = families.reduce((n,f) => n + f.adults, 0);
+  const children = families.flatMap(f => f.children).sort((a,b) => b-a);
   const [first,second]=segments(options);
-  return `您好！我们想预约 ${second.arrive} 从 ${hotels[first.key].english} 到 ${hotels[second.key].english} 的接送服务。我们一共7人（4位成人、2名6岁儿童、1名2岁儿童），还有行李和婴儿车。请问需要安排几辆车？能否提供适合孩子的安全座椅？请告知可接送的时间、上车地点和总费用，谢谢！`;
+  return `您好！我们想预约 ${second.arrive} 从 ${hotels[first.key].english} 到 ${hotels[second.key].english} 的接送服务。我们一共${adults + children.length}人（${adults}位成人，${children.length}名儿童，分别为${children.join("岁、")}岁），还有行李和婴儿车。请问需要安排几辆车？能否提供适合孩子的安全座椅？请告知可接送的时间、上车地点和总费用，谢谢！`;
 }
 
 export function setupActions(data, toast) {
@@ -94,13 +96,14 @@ export function setupActions(data, toast) {
     $('#action-progress').value=done;
   }
 
-  const planKeys=['route','hotel','secondHotel','firstNights','disneyHotel','infant'];
+  const planKeys=['route','hotel','secondHotel','firstNights','disneyHotel'];
   // Keep the chosen itinerary on reload or return from a booking site. Never share completion flags.
   function remember() {
     const url=new URL(location.href);
     for (const key of planKeys) {
       url.searchParams.set(key,options[key]);
     }
+    url.searchParams.delete('infant');
     url.searchParams.set('party',party);
     try { history.replaceState(history.state,'',url); } catch { /* Some file viewers restrict URL changes. */ }
   }
@@ -111,10 +114,13 @@ export function setupActions(data, toast) {
     const group=data.parties[party];
     $('#action-route').textContent=routes[options.route].label;
     $('#action-people').textContent=`성인 ${group.adults}명, 아이 ${group.children.map(age=>age+'살').join('과 ')} / 객실 1개`;
-    $('#action-infant').hidden=!(party==='P2' && options.infant);
     panel.querySelectorAll('[data-party]').forEach(button=>button.setAttribute('aria-pressed',button.dataset.party===party));
     list.innerHTML=travelSteps(data,options,party).map(({key,title,note,action,href},i)=>{
-      const id=party+'-'+key;
+      // Keep unrelated checkmarks when a family corrects the ages for rooms and tickets.
+      const roomOrTicket = key==='disney' || href?.includes('booking.com/hotel/');
+      const ages = key.startsWith('move-') ? Object.values(data.parties).flatMap(f=>f.children)
+        : roomOrTicket && party==='P2' ? group.children : [];
+      const id=[party,key,...ages].join('-');
       const external=href && !href.startsWith('#');
       const label=escape(title+' '+action);
       const icon=external ? '↗' : '→';
@@ -144,7 +150,7 @@ export function setupActions(data, toast) {
   });
   list.onclick=async e=>{
     if (!e.target.closest('#copy-ride')) return;
-    const request=rideRequest(options);
+    const request=rideRequest(options,data.parties);
     try {
       await navigator.clipboard.writeText(request);
       toast('차량 대수, 카시트, 시간과 총요금을 묻는 중국어 문장을 복사했습니다. 호텔 채팅에 붙여 넣으세요.');

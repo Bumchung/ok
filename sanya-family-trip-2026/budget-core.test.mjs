@@ -30,35 +30,38 @@ test('route switch uses the right stay and adds Disney only on the Hong Kong rou
   assert.notEqual(hk.total, direct.total);
 });
 
-test('an observed infant party price affects only the family with the two-year-old', () => {
-  const seated = calculateBudget(data, { basis: 'official' });
-  const infant = calculateBudget(data, { basis: 'official', infant: true });
-  assert.equal(infant.families.P1.total, seated.families.P1.total);
-  assert.equal(line(infant, 'FL-DIRECT-RT', 'P2').amount, 3300);
-  assert.notEqual(infant.families.P2.total, seated.families.P2.total);
-  assert.equal(line(infant, 'FL-DIRECT-RT', 'P2').estimate, false);
+test('legacy infant links cannot switch a seven- and four-year-old to lap fares', () => {
+  assert.deepEqual(data.parties.P1.children, [6]);
+  assert.deepEqual(data.parties.P2.children, [7, 4]);
+  for (const route of ['DIRECT', 'HK']) for (const basis of ['lowest', 'official']) {
+    const budget = calculateBudget(data, { route, basis });
+    assert.deepEqual(calculateBudget(data, { route, basis, infant: true }), budget);
+    for (const flight of budget.families.P2.lines.filter(item => item.id.startsWith('FL-'))) {
+      assert.equal(flight.amount, basis === 'lowest' ? 4000 : 4800);
+      assert.ok(!data.rows.find(row => row.rowId === flight.rowId).infantParty);
+    }
+  }
 });
 
-test('HK Express infant estimate uses the P1 quote plus the documented per-segment fee', () => {
-  const seated = calculateBudget(data, { route: 'HK' });
-  const infant = calculateBudget(data, { route: 'HK', infant: true });
-  const expected = line(seated, 'FL-HK-HKG-SYX').amount + data.estimates.hkInfantHKD * data.fx.rates.HKD;
-  assert.equal(line(infant, 'FL-HK-HKG-SYX', 'P2').amount, expected);
-  assert.equal(line(infant, 'FL-HK-HKG-SYX', 'P2').missingPrice, true);
-  assert.ok(line(infant, 'FL-HK-HKG-SYX', 'P2').notes.some((note) => note.includes(MISSING_PRICE)));
-  assert.equal(infant.families.P1.total, seated.families.P1.total);
-  assert.notEqual(infant.families.P2.total, seated.families.P2.total);
-  assert.equal(line(infant, 'FL-HK-ICN-HKG', 'P2').amount, line(seated, 'FL-HK-ICN-HKG', 'P2').amount);
+test('Hong Kong meal and ticket allowances count both children even without a dated offer', () => {
+  for (const basis of ['lowest', 'official']) {
+    const hk = calculateBudget(data, { route: 'HK', basis });
+    const prices = data.estimates.disneyTicketHKD[basis];
+    for (const [party, children] of [['P1', 1], ['P2', 2]]) {
+      const ticket = line(hk, 'disney-tickets', party);
+      assert.equal(ticket.missingPrice, true);
+      assert.equal(ticket.amount, (prices.adult * 2 + prices.child * children) * fixtureFx.rates.HKD);
+      assert.ok(ticket.notes[0].includes(`아동 ${children}명`));
+    }
+    assert.equal(line(hk, 'meals', 'P2').amount - line(hk, 'meals').amount, data.estimates.disneyMealHKD.child * fixtureFx.rates.HKD);
+  }
 });
 
-test('missing Shandong infant fares retain the seated-child reserve without invented savings', () => {
-  const withoutInfantQuote = buildData(fixture.filter((row) => !row.infant), fixtureFx);
-  const seated = calculateBudget(withoutInfantQuote);
-  const infant = calculateBudget(withoutInfantQuote, { infant: true });
-  assert.equal(infant.total, seated.total);
-  assert.equal(infant.families.P1.total, seated.families.P1.total);
-  assert.equal(line(infant, 'FL-DIRECT-RT', 'P2').missingPrice, true);
-  assert.ok(line(infant, 'FL-DIRECT-RT', 'P2').notes.some((note) => note.includes('예비비로 유지')));
+test('gala estimates apply the age 6-11 price to the older child and disclose the unpriced four-year-old', () => {
+  const gala = calculateBudget(data, { gala: true });
+  for (const party of ['P1', 'P2']) assert.equal(line(gala, 'gala', party).amount, (97 * 2 + 49) * fixtureFx.rates.USD);
+  assert.match(line(gala, 'gala', 'P2').notes.join(' '), /7살.*4살/);
+  assert.doesNotMatch(line(gala, 'gala', 'P1').notes.join(' '), /4살/);
 });
 
 test('basis switch selects direct official prices and preserves their room identity', () => {
@@ -109,7 +112,7 @@ test('second collection pass consumes Disney age prices, both hotels, and Agoda 
   assert.equal(line(explorers, 'disney-hotel').amount, 2000);
   assert.equal(line(hollywood, 'disney-hotel').amount, 1500);
   assert.equal(line(explorers, 'disney-tickets').amount, (80 * 2 + 73) * fixtureFx.rates.HKD);
-  assert.equal(line(explorers, 'disney-tickets', 'P2').amount, line(explorers, 'disney-tickets').amount);
+  assert.equal(line(explorers, 'disney-tickets', 'P2').amount, (80 * 2 + 73 * 2) * fixtureFx.rates.HKD);
   assert.equal(line(explorers, 'disney-tickets').estimate, false);
   assert.equal(line(explorers, 'sanya-hotel').amount, 7000);
 });
@@ -118,15 +121,48 @@ test('an explicit discounted family-ticket total takes precedence over separate 
   const ticketData = buildData([...fixture, ...ticketPackages], fixtureFx);
   const lowest = calculateBudget(ticketData, { route: 'HK' });
   const official = calculateBudget(ticketData, { route: 'HK', basis: 'official' });
-  for (const party of ['P1', 'P2']) {
-    const collected = line(lowest, 'disney-tickets', party);
-    assert.equal(collected.amount, 180);
-    assert.notEqual(collected.amount, 80 * 2 + 50);
-    assert.equal(collected.estimate, false);
-    assert.equal(collected.rowId, 'TK-HKDL_both_trip_com');
-    assert.ok(collected.notes.some((note) => note.includes('가족권 총액')));
-    assert.equal(line(official, 'disney-tickets', party).amount, 260);
-    assert.equal(line(official, 'disney-tickets', party).rowId, 'TK-HKDL_both_official');
+  const collected = line(lowest, 'disney-tickets');
+  assert.equal(collected.amount, 180);
+  assert.equal(collected.estimate, false);
+  assert.equal(collected.rowId, 'TK-HKDL_both_trip_com');
+  assert.ok(collected.notes.some((note) => note.includes('가족권 총액')));
+  assert.equal(line(official, 'disney-tickets').amount, 260);
+  // Only the second row has matching standalone prices for the same date and tier.
+  for (const budget of [lowest, official]) {
+    const family = line(budget, 'disney-tickets', 'P2');
+    assert.equal(family.amount, 100 * 2 + 60 * 2);
+    assert.equal(family.estimate, true);
+    assert.equal(family.rowId, 'TK-HKDL_both_official');
+    assert.match(family.notes[0], /아동 2명/);
+    assert.doesNotMatch(family.notes.join(' '), /2세 무료|아동 1명/);
+  }
+});
+
+test('a quoted two-child ticket bundle applies to P2 only, never to the three-person family', () => {
+  const four = { ...ticketPackages[0], row_id: 'family-of-four', amount_total: 210,
+    amount_unit_note: '2026-12-27 지정일 1일권 성인2+아동2 총액' };
+  const budget = calculateBudget(buildData([...fixture, ...ticketPackages, four], fixtureFx), { route: 'HK' });
+  assert.equal(line(budget, 'disney-tickets').amount, 180);
+  assert.equal(line(budget, 'disney-tickets', 'P2').amount, 210);
+  assert.equal(line(budget, 'disney-tickets', 'P2').estimate, false);
+});
+
+test('dated Hong Kong ticket prices are applied to each family size and prior four-person rooms are estimates', async () => {
+  const real = JSON.parse(await readFile(new URL('data/prices.json', import.meta.url), 'utf8'));
+  assert.deepEqual(real.parties.P2.children, [7, 4]);
+  for (const basis of ['lowest', 'official']) {
+    const hk = calculateBudget(real, { ...DEFAULT_TRIP, route: 'HK', basis });
+    const ticket = line(hk, 'disney-tickets', 'P2');
+    const expected = basis === 'lowest' ? 133912 * 2 + 100855 * 2 : Math.round((849 * 2 + 639 * 2) * real.fx.rates.HKD);
+    assert.equal(ticket.amount, expected);
+    assert.equal(ticket.estimate, true);
+    assert.match(ticket.notes[0], /성인 2명.*아동 2명/);
+    assert.doesNotMatch(ticket.notes.join(' '), /아동 1명|2세 무료/);
+    for (const id of ['disney-hotel', 'sanya-hotel', 'sanya-hotel-2']) {
+      const hotel = line(hk, id, 'P2');
+      assert.ok(hotel.estimate);
+      assert.match(hotel.notes.join(' '), /예약 전에 7살과 4살/);
+    }
   }
 });
 
@@ -137,7 +173,7 @@ test('an age-band ticket amount is multiplied by party counts rather than treate
   ];
   const budget = calculateBudget(buildData([...fixture, ...units], fixtureFx), { route: 'HK' });
   assert.equal(line(budget, 'disney-tickets').amount, 90 * 2 + 50);
-  assert.equal(line(budget, 'disney-tickets', 'P2').amount, 90 * 2 + 50);
+  assert.equal(line(budget, 'disney-tickets', 'P2').amount, 90 * 2 + 50 * 2);
 });
 
 test('official basis keeps the P1 quote even at a higher price; lowest basis takes the cheaper P2 quote and discloses it', () => {
@@ -193,7 +229,7 @@ test('undated, multi-day, different-tier and different-party tickets remain visi
     { row_id: 'wrong-day-ticket', ticket_prices: { date: '2026-12-28', days: 1 } },
     { row_id: 'two-day-ticket', ticket_prices: { date: '2026-12-27', days: 2 } },
     { row_id: 'wrong-tier-ticket', ticket_prices: { date: '2026-12-27', days: 1, tier: 1 } },
-    { row_id: 'wrong-party-ticket', amount_unit_note: '2026-12-27 지정일 1일권 성인2+아동2 총액' }
+    { row_id: 'wrong-party-ticket', amount_unit_note: '2026-12-27 지정일 1일권 성인2+아동3 총액' }
   ].map((change) => ({ ...ticketPackages[0], amount_total: 1, ...change }));
   const normalized = buildData([...fixture, official, ...altered], fixtureFx);
   for (const row of normalized.rows.filter((row) => altered.some((raw) => raw.row_id === row.rowId))) {
@@ -203,7 +239,7 @@ test('undated, multi-day, different-tier and different-party tickets remain visi
   for (const basis of ['lowest', 'official']) {
     const budget = calculateBudget(normalized, { route: 'HK', basis });
     assert.equal(line(budget, 'disney-tickets').amount, official.amount_total);
-    assert.equal(line(budget, 'disney-tickets', 'P2').amount, official.amount_total);
+    assert.equal(line(budget, 'disney-tickets', 'P2').amount, 100 * 2 + 60 * 2);
   }
 });
 
@@ -239,14 +275,14 @@ test('different observed family rooms are explained, and Ritz gaps use exact off
   assert.doesNotMatch(line(calculateBudget(data), 'sanya-hotel', 'P2').roomDifferenceNote ?? '', /2베드룸/);
 });
 
-test('real data: Ritz lowest basis is not cheaper for the 4-person family than the 3-person family, and the 4-person standard room carries the crib caveat', async () => {
+test('real data: Ritz lowest basis is not cheaper for the 4-person family than the 3-person family, and the 4-person standard room carries the occupancy caveat', async () => {
   const real = JSON.parse(await readFile(new URL('data/prices.json', import.meta.url), 'utf8'));
   for (const route of ['DIRECT', 'HK']) {
     const budget = calculateBudget(real, { route, hotel: 'ritz', basis: 'lowest' });
     const p1 = line(budget, 'sanya-hotel', 'P1');
     const p2 = line(budget, 'sanya-hotel', 'P2');
     assert.ok(p1.amount <= p2.amount, `${route}: P1 ${p1.amount} > P2 ${p2.amount}`);
-    if (!/스위트|suite/i.test(p2.roomName ?? '')) assert.match(p2.roomDifferenceNote ?? '', /유아용 침대/);
+    if (!/스위트|suite/i.test(p2.roomName ?? '')) assert.match(p2.roomDifferenceNote ?? '', /최대 3명.*7살.*4살/);
   }
   const atlantis = calculateBudget(real, { hotel: 'atlantis', basis: 'lowest' });
   assert.equal(line(atlantis, 'sanya-hotel', 'P2').roomDifferenceNote, undefined, 'Atlantis official room is a confirmed 4-person room');
@@ -301,7 +337,10 @@ test('recorded child breakfast supplements are taken from fresh data', () => {
   const withSupplement = withoutBreakfast.map((row) => row.query_id === 'HT-SANYA' ? { ...row, breakfast_coverage: 'adults_child_extra', breakfast_child_price: 200, breakfast_child_currency: 'CNY' } : row);
   const included = calculateBudget(buildData(withoutBreakfast, fixtureFx));
   const extra = calculateBudget(buildData(withSupplement, fixtureFx));
-  assert.equal(line(extra, 'meals').amount - line(included, 'meals').amount, 200 * 5 * fixtureFx.rates.CNY);
+  for (const [party, age] of [['P1', 6], ['P2', 7]]) {
+    assert.equal(line(extra, 'meals', party).amount - line(included, 'meals', party).amount, 200 * 5 * fixtureFx.rates.CNY);
+    assert.ok(line(extra, 'meals', party).notes.some(note => note.includes(`${age}살`)));
+  }
 });
 
 test('confirmed breakfast exclusion cannot be overwritten by the included assumption toggle', () => {
@@ -505,7 +544,7 @@ test('all shortlisted ordered pairs reconcile against real full-stay rows for bo
             assert.equal(stay.capturedAt, original.capturedAt);
             assert.equal(stay.roomName, original.roomName);
             assert.equal(stay.estimate, true);
-            if (key === 'ritz' && party === 'P2' && basis === 'lowest') assert.match(stay.roomDifferenceNote, /유아용 침대/);
+            if (key === 'ritz' && party === 'P2' && basis === 'lowest') assert.match(stay.roomDifferenceNote, /최대 3명.*7살.*4살/);
           }
         }
       }
@@ -582,4 +621,17 @@ test('invalid manual CNY rates fail without overwriting source amounts', () => {
   const missing = { ...failed, status: 'ok', amount: null };
   const adjusted = withCnyRate({ ...data, rows: [failed, missing] }, 215);
   assert.ok(adjusted.rows.every(row => row.amountKRW === null && !row.lowestForItem));
+});
+
+test('old guest ages stay in survey records, even when the smaller family reuses a room quote', async () => {
+  const prices = JSON.parse(await readFile(new URL('./data/prices.json', import.meta.url), 'utf8'));
+  assert.deepEqual(prices.parties.P2.children, [7, 4]);
+  for (const route of ['DIRECT','HK']) for (const basis of ['lowest','official']) {
+    for (const hotel of TRIP_HOTELS) {
+      const budget = calculateBudget(prices,{ route, basis, hotel, secondHotel: null });
+      for (const line of budget.lines) {
+        assert.doesNotMatch(line.notes.join(' '), /(^|[^0-9])2[세살]|6[,/]2(?![0-9])|무릎 탑승/);
+      }
+    }
+  }
 });

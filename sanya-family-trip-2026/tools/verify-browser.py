@@ -109,6 +109,10 @@ def check_actions(page, output, width):
     assert tasks.count() == 12
     assert panel.locator('[data-party="P2"]').get_attribute('aria-pressed')=='true'
     assert tasks.first.locator('input').is_checked()
+    assert '7살과 4살' in panel.locator('#action-people').inner_text()
+    assert '성인 2명, 아동 2명' in panel.locator('[data-task=disney]').inner_text()
+    for link in panel.locator('a[href*="booking.com/hotel/"]').all():
+        assert 'age=7&age=4' in link.get_attribute('href')
     assert '2026-12-29' in panel.locator('[data-task^=ritz] a').get_attribute('href')
     panel.screenshot(path=str(output / f"steps-hk-{width}.png"))
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
@@ -117,7 +121,7 @@ def check_actions(page, output, width):
                   value:{writeText:async value=>{window.copiedRide=value}}})""")
     panel.locator('#copy-ride').click()
     note = page.evaluate('window.copiedRide')
-    assert '2026-12-29' in note and 'Ritz-Carlton' in note and '7人' in note
+    assert '2026-12-29' in note and 'Ritz-Carlton' in note and '7人' in note and '7岁、6岁、4岁' in note
     page.evaluate('delete navigator.clipboard')
     tasks.first.locator('label').click()
     panel.locator('[data-party="P1"]').click()
@@ -218,7 +222,7 @@ def main():
                             capture_style = page.add_style_tag(content=".section-nav,.bottom-nav,.skip-link{visibility:hidden!important}html{scroll-behavior:auto!important}")
                             page.locator("#budget").screenshot(path=str(output / f"sanya-budget-{width}.png"))
                             page.locator("#places").screenshot(path=str(output / f"sanya-places-{width}.png"))
-                            page.locator("#ritz-crib-check").screenshot(path=str(output / f"sanya-ritz-{width}.png"))
+                            page.locator("#ritz-room-check").screenshot(path=str(output / f"sanya-ritz-{width}.png"))
                             card = page.locator('[data-hotel="atlantis"]')
                             review = card.locator('details.family-review')
                             review.evaluate('el => el.open = true')

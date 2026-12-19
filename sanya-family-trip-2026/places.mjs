@@ -5,14 +5,14 @@ export const places = [
   {
     id: 'aquaventure', name: '아틀란티스 아쿠아벤처',
     conclusion: '어린이 물놀이 구역을 아이들의 키에 맞춰 고릅니다.',
-    body: '오전 늦게 도착해 짧게 이용합니다. Splashers 1~5층은 키 92~122cm만 허용하므로 2살 아이가 이용할 수 있는 시설을 먼저 확인합니다.',
+    body: '스플래셔스 1~5층은 키가 92~122cm여야 이용할 수 있습니다. 세 아이의 키를 재고 함께 놀 수 있는 구역을 먼저 확인합니다.',
     sourceLabel: '아틀란티스 공식 이용 규정', sourceUrl: 'https://www.atlantissanya.com/terms-property',
     mapUrl: maps('Atlantis Aquaventure Waterpark Sanya'),
   },
   {
     id: 'lost-chambers', name: '로스트 챔버스 아쿠아리움',
-    conclusion: '6살과 2살이 함께 물고기를 구경할 수 있습니다.',
-    body: '낮잠 뒤 오후에 전시 관람 위주로 들릅니다. 물속 체험은 별도 이용 조건을 확인해야 하므로 이번 일정에서는 관람만 합니다.',
+    conclusion: '4살, 6살, 7살이 함께 좋아하는 물고기를 찾아봅니다.',
+    body: '4살 아이가 물고기의 색깔을 고르면 6살과 7살이 그 색의 물고기를 찾습니다. 물속 체험은 빼고 전시만 둘러봅니다.',
     sourceLabel: '아틀란티스 공식 안내', sourceUrl: 'https://www.atlantissanya.com/marine-and-waterpark/the-lost-chambers-aquarium',
     mapUrl: maps('The Lost Chambers Aquarium Sanya'),
   },
@@ -40,14 +40,14 @@ export const places = [
   {
     id: 'wuzhizhou', name: '우즈저우다오',
     conclusion: '전동카로 둘러보면 아이들이 걷는 시간을 줄일 수 있습니다.',
-    body: '오전에 배를 타되 승선 대기와 항해 시간은 따로 잡습니다. 파도가 높거나 2살 아이가 배 타기를 힘들어하면 방문을 미룹니다.',
+    body: '배를 기다리는 시간까지 감안해 오전에 출발합니다. 파도가 높거나 배 타기를 힘들어하는 아이가 있으면 방문을 미룹니다.',
     sourceLabel: '싼야 관광청', sourceUrl: 'https://www.visitsanya.com/destination/wuzhizhou-island',
     mapUrl: maps('Wuzhizhou Island Wharf Sanya'),
   },
   {
     id: 'luhuitou', name: '루후이터우 공원',
     conclusion: '사슴 조형물과 바다 전망을 보며 아이들과 산책합니다.',
-    body: '해 지기 전 늦은 오후에 짧게 둘러봅니다. 언덕길에서 2살 아이가 지치면 산책을 마칩니다.',
+    body: '해 지기 전 늦은 오후에 4살 아이의 걸음에 맞춰 걷습니다. 언덕길이 힘들면 사슴상까지 가지 않고 돌아옵니다.',
     sourceLabel: '싼야 관광청', sourceUrl: 'https://www.visitsanya.com/destination/luhuitou-park',
     mapUrl: maps('Luhuitou Park Sanya'),
   },
@@ -61,7 +61,7 @@ export const places = [
   {
     id: 'cdf', name: '하이탕베이 CDF 면세성',
     conclusion: '식사와 짧은 산책을 묶어 아이들이 쉬어 가는 코스로 씁니다.',
-    body: '낮잠 뒤 늦은 오후에 식사 전후로 들릅니다. 단지가 넓으므로 쇼핑 시간을 길게 잡지 않습니다.',
+    body: '늦은 오후에 식사 전후로 들릅니다. 단지가 넓으므로 쇼핑 시간을 길게 잡지 않습니다.',
     sourceLabel: '싼야 관광청', sourceUrl: 'https://www.visitsanya.com/19917.html',
     mapUrl: maps('CDF Sanya International Duty Free City'),
   },

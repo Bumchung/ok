@@ -114,7 +114,12 @@ function normalizeRow(raw, fx, index) {
   const status = raw.status ?? 'error';
   const amount = number(raw.amount_total ?? raw.amount);
   const currency = String(raw.currency ?? 'KRW').toUpperCase();
-  const notes = tidy(raw.notes);
+  // These conclusions in the original ticket survey assumed a child under three.
+  // Preserve the observed 2+1 price and the actual age-band prices separately.
+  const notes = queryId === 'TK-HKDL' ? tidy(raw.notes)
+    .replace('P1/P2 유료권은 동일한 성인2+아동1. ', '')
+    .replace('P2의 2세는 무료여서 유료 가족권 구성은 P1과 같음. ', '')
+    .replace('P1과 P2 유료 인원 동일. ', '') : tidy(raw.notes);
   const flight = raw.flight ?? {};
   const checkedBagLabel = tidy(flight.checked_bag_included);
   let checkedBagIncluded = bool(flight.checked_bag_included);
@@ -136,14 +141,15 @@ function normalizeRow(raw, fx, index) {
   if (status === 'ok' && pricing) {
     if (!pricing.dated || pricing.date !== DISNEY_DATE) budgetExclusionReasons.push('12/27 지정일 티켓과 날짜가 다르거나 미확인, 계산 제외');
     if (pricing.days !== 1) budgetExclusionReasons.push('1일권이 아니거나 이용 일수 미확인, 계산 제외');
-    if (pricing.basis === 'family_total' && (pricing.adults !== 2 || pricing.children !== 1)) budgetExclusionReasons.push('성인 2명과 아동 1명의 유료 인원 구성과 다름, 계산 제외');
+    if (pricing.basis === 'family_total' && (pricing.adults !== 2 || ![1, 2].includes(pricing.children))) budgetExclusionReasons.push('두 가족의 유료 인원 구성과 다름, 계산 제외');
   }
   const breakfastChildAmount = number(raw.breakfast_child_price ?? notes.match(/6[–~-]11세\s*CNY\s*([\d,]+)/)?.[1]);
   const conditions = [
     `세금 ${bool(raw.taxes_included) === true ? '포함' : bool(raw.taxes_included) === false ? '별도' : '미확인'}`,
     `환불 ${bool(raw.refundable) === true ? '가능, 기한과 수수료 확인' : bool(raw.refundable) === false ? '불가' : '미확인'}`,
     queryId.startsWith('HT') ? `조식 ${bool(raw.breakfast_included) === true ? '포함, 인원 확인' : bool(raw.breakfast_included) === false ? '별도' : '미확인'}` : '',
-    tidy(flight.fare_brand), tidy(raw.amount_unit_note)
+    tidy(flight.fare_brand), pricing?.basis === 'family_total'
+      ? `조회 총액은 성인 ${pricing.adults}명과 아동 ${pricing.children}명 기준` : tidy(raw.amount_unit_note)
   ].filter(Boolean);
   if (queryId.startsWith('HT')) conditions.push('같은 객실인지 미확인');
   if (observation === 'listing') conditions.push('Google 표시, 판매처 재확인 전');
@@ -242,7 +248,7 @@ export function buildData(rawRows, fxInput = null, queries = {}) {
     schemaVersion: 1, generatedAt: new Date().toISOString(), capturedAt: rows.map((row) => row.capturedAt).filter(Boolean).sort().at(-1) ?? null,
     fx, hotels: properties.map((hotel) => ({ key: hotel.key, name: HOTEL_NAMES[hotel.key] ?? hotel.name, englishName: hotel.name, official: safeUrl(hotel.official) })),
     disneyHotels: [{ key: 'explorers', name: '디즈니 익스플로러스 로지', official: 'https://www.hongkongdisneyland.com/hotels/disney-explorers-lodge/' }, { key: 'hollywood', name: '디즈니 할리우드 호텔', official: 'https://www.hongkongdisneyland.com/hotels/disneys-hollywood-hotel/' }],
-    parties: { P1: { label: '우리 가족', adults: 2, children: [6] }, P2: { label: '김윤중 님 가족', adults: 2, children: [6, 2] } },
+    parties: { P1: { label: '우리 가족', adults: 2, children: [6] }, P2: { label: '김윤중 님 가족', adults: 2, children: [7, 4] } },
     rows,
     estimates: {
       sourceLabel: '추정 근거', sourceUrl: FACTS_URL, capturedAt: '2026-12-19',

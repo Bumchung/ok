@@ -2,7 +2,7 @@
 
 ## Trip frame
 - Dates (recommended option A): depart Sun 2026-12-27, return Fri 2027-01-01, 5 nights. Option B (Mon 12-28 ~ Sat 01-02) has identical flight times; A gives 2 rest days after return. Both use 4 weekdays of leave (12/28~12/31).
-- Families: 우리 가족 = adults 2 + child 6. 김윤중 님 가족 = adults 2 + child 6 + child 2 (2살; may be infant <24 months on travel date — page must have a toggle). 김윤중 님 가족 can depart from Cheongju but the recommendation is Incheon together.
+- Families: 우리 가족 = adults 2 + child 6. 김윤중 님 가족 = adults 2 + child 7 + child 4 (family correction, 2026-12-19). All three children use seats. Older search records retain the original guest ages. 김윤중 님 가족 can depart from Cheongju but the recommendation is Incheon together.
 
 ## Route A: 직행 (Incheon -> Jinan stop -> Sanya)
 - No nonstop ICN–SYX or CJJ–SYX in the 2026/27 winter schedule (Dec 14, 2026 – Mar 27, 2027 feed shows only services with stops). https://roame.travel/flightmap/ICN/SYX , https://www.flightconnections.com/flights-from-icn-to-syx
