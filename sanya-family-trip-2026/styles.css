@@ -251,6 +251,42 @@ th{background:var(--bg);font-size:13px;color:var(--secondary)}
 .tabs button{background:var(--bg);color:var(--secondary);border-radius:20px}
 .inline-sources{flex-wrap:wrap;gap:5px 16px;margin-top:10px;font-size:13px}
 .inline-sources button{min-height:25px}
+/* Traveler ratings */
+#reviews{margin:0 0 22px;border-top:0;border-bottom:1px solid var(--line)}
+#reviews summary{min-height:42px;padding:3px 0 11px;font-size:16px;color:var(--ink)}
+#reviews table{border-radius:8px;overflow:hidden}
+#reviews tbody th{background:none;font-weight:600}
+#reviews th,#reviews td{padding:7px 10px}
+#reviews tr>:nth-child(2){font-weight:750;color:var(--ink);background:var(--soft)}
+#reviews tbody tr:last-child>*{border-bottom:none}
+#reviews .hint,.review-date{display:block;margin:12px 0 0;font-size:12px;line-height:1.5}
+.hotel-summary h3{scroll-margin-top:12px}
+.rating{display:inline-flex;gap:6px;align-items:baseline;color:var(--ink);font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rating b{font-weight:750}
+.rating b span{font-size:14px;color:#f6a008}
+.rating small{color:var(--secondary);font-size:12px;font-weight:500}
+.place-open .rating{margin-top:3px}
+.traveler-notes{padding-bottom:12px;border-bottom:1px solid var(--line);font-size:14px}
+.review-line{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.traveler-notes a{font-size:13px;font-weight:600}
+.traveler-notes>small{display:block;font-size:12px;margin-bottom:6px}
+.traveler-notes dl>div{display:flex;gap:8px;align-items:baseline;line-height:1.5}
+.traveler-notes dl>div+div{margin-top:4px}
+.traveler-notes dt{flex:none;font-size:13px;font-weight:650;color:var(--blue)}
+.traveler-notes dl>div+div dt{color:var(--secondary)}
+#place-info .traveler-notes{margin-top:13px;border-top:1px solid #ffffff24;border-bottom:none;padding:12px 0 2px;--blue:#94c5ff;--secondary:#bbc3d2;--ink:white;--muted:#bbc3d2}
+#place-info .traveler-notes>a{display:inline-block;margin-top:8px}
+@media(max-width:660px){
+  #reviews th,#reviews td{padding:8px 3px;font-size:12px}
+  #reviews td{font-size:13px}
+  #reviews table{letter-spacing:-.035em}
+  .place-open .rating{font-size:13px;gap:5px}
+}
+@media(max-width:360px){
+  #reviews th,#reviews td{padding:7px 2px;font-size:11px}
+  .place-open .rating small{font-size:11px}
+}
+
 /* Hotels and places */
 .hotel-card{display:grid;grid-template-columns:40% 1fr;gap:20px;border-top:1px solid var(--line);padding:24px 0}
 .hotel-card:first-child{border:0;padding-top:2px}
@@ -306,7 +342,7 @@ th{background:var(--bg);font-size:13px;color:var(--secondary)}
 .place-card .slide-arrow svg{width:24px;height:24px;padding:4px}
 .place-open{display:block;text-align:left;width:100%;padding-top:10px;line-height:1.4}
 .place-open strong{display:block;font-size:16px;letter-spacing:-.035em;color:var(--ink)}
-.place-open span{display:block;color:var(--secondary);font-size:13px;margin-top:3px;font-weight:450}
+.place-open>span:not(.rating){display:block;color:var(--secondary);font-size:13px;margin-top:3px;font-weight:450}
 .place-open:hover strong{color:var(--blue)}
 .place-distance{display:flex;align-items:center;gap:3px;position:absolute;top:8px;left:8px;min-height:26px;background:#fffffff2;color:#1b365c;border-radius:16px;padding:0 9px;font-size:13px;box-shadow:0 1px 6px #0002;font-variant-numeric:tabular-nums}
 .place-distance svg{width:14px;height:14px;color:#1366db;stroke-width:2.2}
@@ -423,7 +459,7 @@ html:has(#viewer[open]){overflow:hidden}
 #place-info .inline-sources{gap:6px 16px}
 #place-info a{color:#99caff}
 #place-info button{font-size:14px;min-height:40px;color:#fff;background:#1366db;border-radius:8px;padding:0 12px}
-#viewer:has(#place-info:not([hidden])) #picture{height:min(39dvh,75vw,470px)}
+#viewer:has(#place-info:not([hidden])) #picture{height:min(32dvh,64vw,390px)}
 .viewer-head strong{margin-right:auto}
 .viewer-head .dismiss{min-height:42px}
 #view-all{font-size:13px;padding:0 12px;border-radius:18px;color:#e3edff;background:#ffffff18}

@@ -103,6 +103,9 @@ def check_places(page, output, width):
     assert viewer.locator('.gallery').get_attribute('data-gallery') == place
     assert viewer.locator('#place-info').is_visible()
     viewer.locator('#picture img[data-side="0"]').evaluate('img => img.decode()')
+    notes = viewer.locator('#place-info .traveler-notes')
+    assert notes.get_attribute('data-review') == place
+    assert notes.locator('.rating').inner_text() == cards.first.locator('.rating').inner_text()
     page.screenshot(path=str(output / f'place-info-{width}.png'), animations='disabled')
     viewer.locator('#next').click()
     assert viewer.locator('.gallery').get_attribute('data-index') == '1'
@@ -221,6 +224,12 @@ def main():
                                 page.locator('#'+section).evaluate('el=>el.scrollIntoView()')
                                 page.wait_for_timeout(130)
                                 page.screenshot(path=str(output / f'{section}-{width}.png'))
+                            page.locator('#reviews tbody a').first.click()
+                            page.wait_for_timeout(300)
+                            top = page.locator('#review-atlantis').bounding_box()['y']
+                            assert 0 <= top <= 120, f"Hotel review anchor at {top}"
+                            page.screenshot(path=str(output / f'hotel-review-{width}.png'))
+                            page.locator('#places').evaluate('el=>el.scrollIntoView()')
                             check_places(page, output, width)
                             photo_count = check_gallery(page, output, width)
                             page.evaluate('window.scrollTo(0,0)')

@@ -227,6 +227,16 @@ for (const group of document.querySelectorAll('[data-price-group]')) {
     offers.add(key);
   }
 }
+const ratingRows = [...document.querySelectorAll('#reviews tbody tr')];
+assert(ratingRows.length===5, '씨트립 호텔 평점 비교 5개');
+for (const row of ratingRows) {
+  const target = one(row.querySelector('a').hash);
+  const card = target.closest('.hotel-card');
+  const notes = card.querySelector('.traveler-notes');
+  assert(row.cells.length===6 && notes.dataset.review===card.dataset.hotel,'호텔별 전체 평점과 항목별 점수');
+  assert(notes.querySelector('.rating b').innerText.includes(row.cells[1].innerText),'호텔과 평점표 일치');
+  assert(notes.querySelectorAll('dd').length===2 && notes.querySelector('a').hostname==='hotels.ctrip.com','중국어 후기와 원문');
+}
 const placeCards = [...document.querySelectorAll('#place-cards .place-card')];
 assert(placeCards.length > 0 && placeCards.length <= 10, '검증한 가족 명소를 최대 10곳 표시해야 합니다.');
 assert(document.getElementById('places-title').textContent === `싼야 가족 명소 ${placeCards.length}곳`, '명소 제목의 숫자는 실제 카드 수와 같아야 합니다.');
@@ -238,7 +248,11 @@ for (const card of placeCards) {
   assert(one('#viewer').open && one('#large-gallery .gallery').dataset.gallery===card.dataset.place, '선택한 명소 사진 보기');
   const info=one('#place-info');
   assert(!info.hidden && info.querySelector('[data-pin]').dataset.pin===card.dataset.place && info.querySelector('.place-conclusion strong'), '명소마다 아이에게 맞는 이유를 굵은 첫 줄에 씁니다.');
-  const links = [...info.querySelectorAll('a')];
+  const notes = info.querySelector('.traveler-notes');
+  assert(notes.dataset.review===card.dataset.place && notes.querySelectorAll('dd').length===2, '명소 후기와 선택 장소 일치');
+  assert(notes.querySelector('.rating').textContent===card.querySelector('.rating').textContent,'명소 평점 일치');
+  assert(notes.querySelector('a').href.startsWith('https://'), '명소별 후기 원문');
+  const links = [...info.querySelectorAll('.inline-sources a')];
   one('#viewer').close();
   assert(links.length === 2 && links.every((anchor) => anchor.href.startsWith('https://')), '명소마다 출처와 지도 링크가 필요합니다.');
   const map = links.find((anchor) => anchor.href.startsWith('https://www.google.com/maps/search/'));

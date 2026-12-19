@@ -4,6 +4,7 @@ import { families } from './families.mjs';
 import { TRIP_HOTELS, stayPlan, calculateBudget } from './budget-core.mjs';
 import { coordinates } from './venues.mjs';
 import { places } from './places.mjs';
+import { compareReviews, rating, travelerNotes } from './reviews.mjs';
 
 export const hotels = {
   atlantis: {
@@ -104,6 +105,8 @@ export function renderHotels(data,options,link) {
   const stops = segments(options);
   const compareNights = options.route === 'HK' ? 4 : 5;
   const cards = $('#hotel-cards');
+  const compare = $('#reviews');
+  if (!compare.children.length) compare.innerHTML = compareReviews(TRIP_HOTELS, hotels);
   const opened = new Set([...cards.querySelectorAll('.family-review[open]')].map(el=>el.closest('article').dataset.hotel));
   cards.innerHTML = TRIP_HOTELS.map(key => {
     const h = hotels[key], family = families[key];
@@ -113,7 +116,8 @@ export function renderHotels(data,options,link) {
     return `<article class="hotel-card" data-hotel="${key}">
       <div class="hotel-images">${photo(key,{thumbs:true})}${facilityPhotos(key,link)}</div>
       <div class="hotel-info"><div class="hotel-summary"><div class="row"><span class="small">${h.area} / ${h.tag}</span>${active===-1 ? '' : `<span class="pill">${active ? '두 번째' : '첫'} 숙소 ${stops[active].nights}박</span>`}</div>
-      <h3>${h.name}</h3>
+      <h3 id="review-${key}">${h.name}</h3>
+      ${travelerNotes(key, link)}
       <dl class="kid-tips"><div><dt>6~7살</dt><dd>${family.older}</dd></div><div><dt>4살</dt><dd>${family.four}</dd></div></dl></div>
       <div class="booking">
       <div class="hotel-cost"><strong>${compareNights}박 비교 기준</strong><span>${options.basis==='official'?'공식가 우선':'조회 최저가'} / 가족당 1실</span>
@@ -146,8 +150,8 @@ export function renderPlaces(options,base) {
   $('#places-title').textContent = `싼야 가족 명소 ${list.length}곳`;
   $('#place-cards').innerHTML = list.map(p=>`<article class="place-card" data-place="${p.id}">
     ${photo(p.id)}
-    <button type="button" class="place-open" data-album="${p.id}" aria-haspopup="dialog" aria-label="${p.name} 사진과 방문 팁">
-      <strong>${p.short}</strong><span>${p.activity}</span>
+    <button type="button" class="place-open" data-album="${p.id}" aria-haspopup="dialog" aria-label="${p.name} 사진, 중국어 후기와 방문 팁">
+      <strong>${p.short}</strong>${rating(p.id)}<span>${p.activity}</span>
     </button>
     <button class="place-distance" data-pin="${p.id}" aria-label="${p.name} 지도에서 보기, 직선거리 ${km(p.km)}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>${km(p.km)}

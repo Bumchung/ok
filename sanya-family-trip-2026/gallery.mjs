@@ -1,3 +1,5 @@
+import { travelerNotes } from './reviews.mjs';
+
 // The cover has every photo once. Other views use the selected hotel or attraction.
 export function makeAlbums(records) {
   const albums = new Map();
@@ -113,7 +115,8 @@ export function createGallery({ $, escape, hotels, places }) {
     const info = $('#place-info');
     info.hidden = !place;
     info.innerHTML = place ? `<p class="place-conclusion"><strong>${place.conclusion}</strong></p><p>${place.body}</p>
-      <div class="inline-sources"><button data-pin="${id}">지도에서 보기</button>${link(place.mapUrl,'Google Maps ↗')}${link(place.sourceUrl,place.sourceLabel+' ↗')}</div>` : '';
+      <div class="inline-sources"><button data-pin="${id}">지도에서 보기</button>${link(place.mapUrl,'Google Maps ↗')}${link(place.sourceUrl,place.sourceLabel+' ↗')}</div>
+      ${travelerNotes(place.id, link)}` : '';
     $('#album-name').textContent = names[id];
     $('#view-all').hidden = id==='all';
     $('#large-gallery').innerHTML = photo(id,{large:true, eager:true});

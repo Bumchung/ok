@@ -2,6 +2,7 @@ import { setupActions } from './actions.mjs';
 import { DEFAULT_TRIP, TRIP_HOTELS, calculateBudget, compareRoutes, ritzRoomPriceGap } from './budget-core.mjs';
 import { routes, checklist, climate, sources, itineraries } from './travel-content.mjs';
 import { places } from './places.mjs';
+import { reviews } from './reviews.mjs';
 import { $, escape, money, hotels, dates, weekdays, segments, photo, mountPhotos, renderHotels, renderPlaces } from './guide.mjs';
 import { renderDays } from './days.mjs';
 import { setupMap } from './map.mjs';
@@ -215,6 +216,10 @@ function renderContent() {
 
 function renderSources() {
   const all = [...sources];
+  for (const [id,r] of Object.entries(reviews)) {
+    const title = hotels[id]?.name || places.find(p=>p.id===id).name;
+    all.push({group:'중국어 후기',title:title+' / '+(r.site || '씨트립'),url:r.url});
+  }
   for(const h of Object.values(hotels)) all.push({group:'호텔',title:h.name,url:h.url});
   for(const v of venues) all.push({group:'주변 식당과 명소',title:v.name,url:v.url});
   for(const [key,url] of Object.entries(coordinateSources)) all.push({group:'지도 위치',title:hotels[key]?.name || places.find(p=>p.id===key)?.name || '싼야 공항',url});
