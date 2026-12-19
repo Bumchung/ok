@@ -288,7 +288,7 @@ th{background:var(--bg);font-size:13px;color:var(--secondary)}
 .facility-links{margin-top:5px;font-size:13px}
 .facility-links>div{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px}
 .facility-links .facility-photos{gap:6px;margin-top:3px}
-.facility-photos a[data-facility]{border-radius:6px;background:var(--soft);padding:7px 9px;font-size:13px}
+.facility-photos button[data-facility]{color:var(--blue);border-radius:6px;background:var(--soft);padding:7px 9px;font-size:13px}
 .facility-links small{display:block;margin-top:8px;font-size:12px}
 .facility-links span{color:var(--secondary);font-weight:600}
 .facility-links a{padding:7px 0}

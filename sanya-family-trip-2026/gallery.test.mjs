@@ -16,14 +16,18 @@ test('the cover shows every public photo exactly once, with the island first', (
   assert.deepEqual(new Set(cover), new Set(records));
   assert.equal(cover.length, records.length);
   assert.equal(new Set(cover.map(p=>p.file)).size, records.length);
-  assert.equal(new Set(cover.map(p=>p.source)).size, records.length);
+  assert.equal(new Set(cover.map(p=>p.original || p.file)).size, records.length);
 });
 
 test('public albums contain only attributed photos with local assets', () => {
   for (const p of records) {
     assert.ok(!p.privateOnly && !p.file.startsWith('private-'));
-    assert.ok(p.author && p.alt && p.original && p.source);
-    if (p.license === 'Pexels License') {
+    assert.ok(p.author && p.alt && p.source);
+    assert.ok(p.original || new URL(p.source).hostname === 'www.mandarinoriental.com');
+    if (p.credit) {
+      assert.ok(TRIP_HOTELS.includes(p.id) && !p.license);
+      assert.match(p.source, /^https:\/\/www\.(visitsanya|mandarinoriental|ritzcarlton|rosewoodhotels|atlantissanya|gooood)\.c(n|om)\//);
+    } else if (p.license === 'Pexels License') {
       assert.equal(p.licenseUrl, 'https://www.pexels.com/license/');
       assert.equal(new URL(p.source).hostname, 'www.pexels.com');
       assert.equal(new URL(p.original).hostname, 'images.pexels.com');
@@ -39,12 +43,12 @@ test('all hotels and attractions have slides, with resort views grouped once', (
   for (const id of [...TRIP_HOTELS,...places.map(p=>p.id),'disney']) {
     const photos = albums.get(id);
     assert.ok(photos.length>=3, id);
-    assert.equal(photos[0].id, id);
+    assert.equal(photos[0].place || photos[0].id, id);
     assert.equal(photos.length,new Set(photos).size);
   }
   assert.deepEqual(new Set(albums.get('atlantis').map(p=>p.id)), new Set(['atlantis','lost-chambers','aquaventure']));
   for (const key of ['aquaventure', 'lost-chambers']) {
-    assert.ok(albums.get(key).every(p=>p.id === key || p.id === 'atlantis'));
+    assert.ok(albums.get(key).every(p=>p.id === key || p.place === key || p.resortView));
   }
   for (const id of TRIP_HOTELS) assert.ok(albums.get(id).every(p=>p.subject?.trim()), id);
   for (const place of places) assert.ok(place.short && place.activity && place.body,place.id);

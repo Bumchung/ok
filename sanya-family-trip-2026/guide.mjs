@@ -79,40 +79,6 @@ function familyReview(family, open, link, rate) {
   </details>`;
 }
 
-// These photos open at the source. The public site does not serve copies.
-const facilityLinks = {
-  atlantis:[
-    ['어린이 풀', 'https://foliday-img.oss-cn-shanghai.aliyuncs.com/atlantis_website/screen/4096/atlantis/sanya/image/Aquaventure-Waterpark/Splashers-a.jpg'],
-    ['키즈클럽', 'https://image.fosunholiday.com/cl/image/20260616/6a30bad545fc7265955f6944.jpg'],
-    ['터치 풀', 'https://image.fosunholiday.com/cl/image/20220415/62597b024043850d0412949b.jpg'],
-    ['파도 풀', 'https://image.fosunholiday.com/cl/image/20261105/6aebe93605908462e462fc10.jpg'],
-    ['수중 터널', 'https://image.fosunholiday.com/cl/image/20230408/6431336645fc7249fe5a32f4.jpg'],
-  ],
-  mandarin:[
-    ['비스타 풀', 'https://media.ffycdn.net/eu/mandarin-oriental-hotel-group/2yUduVQsq9K288ZKeHb6.jpg'],
-    ['키즈센터', 'https://media.ffycdn.net/eu/mandarin-oriental-hotel-group/45ATWLpnSS7CUtu76eWx.jpg'],
-    ['버블 파티', 'https://media.ffycdn.net/eu/mandarin-oriental-hotel-group/jaV8ibnft561xpqwcD12.jpg'],
-    ['테니스', 'https://media.ffycdn.net/eu/mandarin-oriental-hotel-group/gY5X8qBbbXXjfAw9pk6X.jpg'],
-  ],
-  edition:[
-    ['꼬마 기차', 'https://oss.gooood.cn/uploads/2017/05/010-The-Sanya-EDITION-PlayLand.jpg'],
-    ['범퍼카', 'https://oss.gooood.cn/uploads/2017/05/009-The-Sanya-EDITION-PlayLand-inner-960x640.jpg'],
-    ['객실', 'https://oss.gooood.cn/uploads/2017/05/017-The-Sanya-EDITION-Ocean-View-Double-Double-960x719.jpg'],
-    ['레스토랑', 'https://oss.gooood.cn/uploads/2017/05/012-The-Sanya-EDITION-Xian-Hai-960x640.jpg'],
-  ],
-  ritz:[
-    ['어린이 풀', 'https://marriott.scene7.com/is/image/marriotts7prod/rcsanya_00070:Classic-Hor?wid=1170&fit=constrain'],
-    ['정원 체험', 'https://marriott.scene7.com/is/image/marriotts7prod/rcsanya_00151_conversion:Classic-Hor?wid=1170&fit=constrain'],
-    ['물미끄럼틀', 'https://marriott.scene7.com/is/image/marriotts7prod/rcsanya_00071_conversion:Classic-Ver?wid=1170&fit=constrain'],
-    ['자전거', 'https://marriott.scene7.com/is/image/marriotts7prod/rcsanya_00069_conversion:Classic-Hor?wid=1170&fit=constrain'],
-  ],
-  rosewood:[
-    ['불춤 공연', 'https://picasso.rosewoodhotelgroup.com/transform/cf75e740-52c4-45d1-baf2-66d691eb4d85/RWSYA_Experiences_Rosewood-Moments_Local-Fire-Show?io=transform:fill,width:1260'],
-    ['뷔페', 'https://picasso.rosewoodhotelgroup.com/transform/85e46e71-22c2-4323-b266-6c717708fa5e/RWSYA_3-0_Brand-com_Assets_Restaurant_East-Kitchen_Seaview?io=transform:fill,width:1260'],
-    ['수조', 'https://picasso.rosewoodhotelgroup.com/transform/1181830b-8aa4-4fd3-b925-060193d495a8/RWSYA_3-0_Brand-com_Assets_Restaurant_The-Fishmonger_Fish-Tank?io=transform:fill,width:1260'],
-  ],
-};
-
 function facilityPhotos(key, link) {
   const links = {
     atlantis:[
@@ -129,7 +95,7 @@ function facilityPhotos(key, link) {
   };
   return `<div class="facility-links">
     <div><span>공식 사진</span>${links[key].map(([title,url])=>link(url,title+' ↗')).join('')}</div>
-    <div class="facility-photos">${facilityLinks[key].map(([title,url])=>link(url,title+' ↗','data-facility')).join('')}</div>
+    <div class="facility-photos">${gallery.facilities(key)}</div>
     ${key==='edition'?'<small>기차부터 레스토랑까지는 2017년 자료입니다. 운영 여부는 호텔에 확인하세요.</small>':''}
   </div>`;
 }

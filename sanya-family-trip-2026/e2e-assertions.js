@@ -125,9 +125,22 @@ one('#all-reviews').click();
 assert(document.querySelectorAll('.family-review[open]').length===5,'SWOT 모두 펼치기');
 one('#all-reviews').click();
 assert(!one('.family-review[open]'),'SWOT 모두 접기');
-const facilityLinks = [...document.querySelectorAll('.hotel-images a[data-facility]')];
-assert(facilityLinks.length===20 && new Set(facilityLinks.map(a=>a.href)).size===20, '호텔의 시설 사진 20장이 서로 다른 원본으로 연결됨');
-assert(facilityLinks.every(a=>a.href.startsWith('https://') && a.target==='_blank'), '원본 사진 링크 속성');
+const facilities = [...document.querySelectorAll('.hotel-images button[data-facility]')];
+assert(facilities.length===20 && cardsForKids.every(card=>card.querySelector('[data-facility]')), '다섯 호텔에 시설 사진 20장');
+const originals = new Set();
+for (const btn of facilities) {
+  const card = btn.closest('.hotel-images');
+  const current = card.querySelector('.gallery').dataset.index;
+  btn.click();
+  const picture = one('#picture img[data-side="0"]');
+  assert(one('#viewer').open && picture.dataset.file.startsWith('facility-'), '시설 사진 확대');
+  assert(card.querySelector('[data-thumb][aria-pressed="true"]').textContent===btn.textContent,'시설과 사진 이름 일치');
+  assert(one('#picture-source a[href^="https://"]') && picture.src===card.querySelector('[data-side="0"]').src, '원본 출처와 미리보기 일치');
+  originals.add(picture.dataset.file);
+  one('#viewer').close();
+  card.querySelector(`[data-thumb="${current}"]`).click();
+}
+assert(originals.size===20 && one('#cover-photo .gallery').dataset.count==='118', '시설 사진 20장과 전체 사진 118장');
 const atlas = one('[data-hotel="atlantis"] .gallery');
 assert(+one('#cover-photo .gallery').dataset.count === document.querySelectorAll('#photo-credits li').length && +atlas.dataset.count>=3, '사진 수');
 atlas.querySelector('.back').click();
@@ -142,7 +155,7 @@ assert(one('#viewer').open && one('#picture-title').textContent.includes('아틀
 one('#next').click();
 assert(one('#picture img[data-side="0"]').dataset.file===atlas.querySelector('img[data-side="0"]').dataset.file && +atlas.dataset.index===1,'다음 시설 사진 동기화');
 one('#viewer').close();
-assert(one('[data-hotel="rosewood"] a[href*="Exterior"]') && one('[data-hotel="rosewood"] .photo-caption'), '로즈우드 공식 전경과 인근 해변 구별');
+assert(one('[data-hotel="rosewood"] a[href*="Exterior"]') && one('[data-hotel="rosewood"] img').alt.includes('외관'), '로즈우드 공식 전경과 인근 해변 구별');
 one('#reset-budget').click();
 const directTotal = total();
 assert(window.sanyaBudget.nights === 5, '직행은 싼야 5박입니다.');

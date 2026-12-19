@@ -35,7 +35,14 @@ export function createGallery({ $, escape, hotels, places }) {
   const positions = new Map();
   const album = node => albums.get(node.dataset.gallery);
   const indexOf = node => Number(node.dataset.index);
-  const caption = p => p.caption || (p.id === 'rosewood' && !p.exterior && !p.privateOnly ? '로즈우드 인근 하이탕베이' : '');
+  const caption = p => p.caption || '';
+  const rights = p => p.credit ? escape(p.credit) : link(p.licenseUrl,p.license);
+
+  function facilities(id) {
+    return albums.get(id).map((p,i) => p.facility
+      ? `<button type="button" data-facility="${i}" aria-haspopup="dialog">${escape(p.subject)}</button>` : ''
+    ).join('');
+  }
 
   function image(p, side, eager) {
     const attrs = side ? 'alt="" aria-hidden="true" fetchpriority="low"' : `alt="${escape(p.alt)}"${eager?' fetchpriority="high"':''}`;
@@ -88,8 +95,7 @@ export function createGallery({ $, escape, hotels, places }) {
   function describe(p) {
     $('#picture-title').textContent = [caption(p), p.alt].filter(Boolean).join(' / ');
     $('#picture-source').innerHTML = [
-      p.id==='rosewood' && !p.exterior && !p.privateOnly ? link(hotels.rosewood.exterior, '호텔 전경 ↗') : '',
-      link(p.source,p.author || '사진 출처'), link(p.licenseUrl,p.license),
+      link(p.source,p.author || '사진 출처'), rights(p), p.original ? link(p.original,'원본 ↗') : '',
     ].join(' ');
   }
 
@@ -167,14 +173,10 @@ export function createGallery({ $, escape, hotels, places }) {
         return;
       }
       const facility = e.target.closest('[data-facility]');
-      if (facility && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+      if (facility) {
         const card = facility.closest('.hotel-images').querySelector('.gallery');
-        const n = album(card).findIndex(p=>p.privateOnly && p.original === facility.href);
-        if (n !== -1) {
-          e.preventDefault();
-          move(card, n-indexOf(card));
-          openAlbum(card.dataset.gallery);
-        }
+        move(card, Number(facility.dataset.facility)-indexOf(card));
+        openAlbum(card.dataset.gallery);
         return;
       }
       const open = e.target.closest('[data-album]');
@@ -199,8 +201,8 @@ export function createGallery({ $, escape, hotels, places }) {
     });
     viewer.onclose = () => { if (!viewer.open) $('#large-gallery').replaceChildren(); };
     bindSwipe(move);
-    $('#photo-credits').innerHTML = `<details><summary>사진 출처와 이용 조건 (${records.length}장)</summary><p>일부 사진은 웹에 맞춰 크기와 파일 형식을 바꿨습니다. 촬영 시기와 객실 유형에 따라 실제 모습과 다를 수 있습니다.</p><ol>${records.map(p =>
-      `<li>${link(p.source,p.alt)} / ${escape(p.author)} ${link(p.original,'원본')} ${link(p.licenseUrl,p.license || '')}</li>`).join('')}</ol></details>`;
+    $('#photo-credits').innerHTML = `<details><summary>사진 출처와 이용 조건 (${records.length}장)</summary><p>일부 사진은 웹에 맞춰 크기와 파일 형식을 바꿨습니다. 촬영 시기와 객실 유형에 따라 실제 모습과 다를 수 있습니다. 호텔과 관광청 사진의 이용 조건은 각 출처에서 확인하세요.</p><ol>${records.map(p =>
+      `<li>${link(p.source,p.alt)} / ${escape(p.author)} ${p.original ? link(p.original,'원본') : ''} ${rights(p)}</li>`).join('')}</ol></details>`;
   }
 
   function restoreThumbnails() {
@@ -209,7 +211,7 @@ export function createGallery({ $, escape, hotels, places }) {
     }
   }
 
-  return {photo, preview, mount, restoreThumbnails};
+  return {photo, preview, facilities, mount, restoreThumbnails};
 }
 
 function bindSwipe(move) {
